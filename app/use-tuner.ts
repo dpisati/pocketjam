@@ -42,7 +42,32 @@ function curve(history: Sample[], now: number): Trail {
   // Keep the SVG endpoint and the pin on exactly the same frame.
   return { x, path: commands.join(" ") + " L" + x + " 0", changes };
 }
-export function useTuner(enabled: boolean, tolerance: number) {
+// A single soft upward chirp above the playable range of both instruments.
+function playConfirmation(audio: AudioContext) {
+  if (audio.state !== "running") return 0;
+  try {
+    const start = audio.currentTime;
+    const ping = audio.createOscillator();
+    const gain = audio.createGain();
+    ping.frequency.setValueAtTime(1070, start);
+    ping.frequency.exponentialRampToValueAtTime(1420, start + 0.058);
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(0.055, start + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.098);
+    ping.connect(gain).connect(audio.destination);
+    ping.onended = () => { ping.disconnect(); gain.disconnect(); };
+    ping.start(start);
+    ping.stop(start + 0.1);
+    // Ignore the speaker output and the analyser window containing its tail.
+    return start + 0.18;
+  } catch {
+    return 0; // An unavailable output must not interrupt input processing.
+  }
+}
+
+export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
+  const audible = useRef(sound);
+  useEffect(() => { audible.current = sound; }, [sound]);
   const limit = useRef(tolerance);
   useEffect(() => { limit.current = tolerance; }, [tolerance]);
   const [confirmation, confirm] = useState<"new" | "held" | null>(null);
@@ -172,6 +197,7 @@ export function useTuner(enabled: boolean, tolerance: number) {
       analyser.fftSize = audio.sampleRate > 60000 ? 4096 : 2048;
       audio.createMediaStreamSource(input).connect(analyser);
       const data = new Float32Array(analyser.fftSize);
+      let ignoreUntil = 0;
       let lastSignal = 0,
         lastFrame = 0,
         candidate = -1,
@@ -180,6 +206,8 @@ export function useTuner(enabled: boolean, tolerance: number) {
       set("on");
       // Keep the previous target through short attacks and boundary jitter.
       timer = window.setInterval(() => {
+        if (audio.currentTime < ignoreUntil) return;
+        ignoreUntil = 0;
         analyser.getFloatTimeDomainData(data);
         const hz = pitch(data, audio.sampleRate);
         valid = false;
@@ -241,7 +269,8 @@ export function useTuner(enabled: boolean, tolerance: number) {
         const age = now - lastSignal;
         // Only fresh pitch readings can confirm a note. Rest never rearms a hit.
         const g = gate.current;
-        if (next && valid && age < 90 && next.index >= 0 && target.current !== -1) {
+        const playing = ignoreUntil > 0;
+        if (!playing && next && valid && age < 90 && next.index >= 0 && target.current !== -1) {
           if (g.index !== next.index) {
             Object.assign(g, { index: next.index, since: 0, outside: 0, locked: false, visible: false });
             confirm(null);
@@ -251,6 +280,7 @@ export function useTuner(enabled: boolean, tolerance: number) {
             g.outside = 0;
             g.since ||= now;
             if (!g.visible && now - g.since >= 280) {
+              if (!g.locked && audible.current) ignoreUntil = playConfirmation(audio);
               confirm(g.locked ? "held" : "new");
               g.visible = g.locked = true;
             }
@@ -260,7 +290,7 @@ export function useTuner(enabled: boolean, tolerance: number) {
             if (g.outside && now - g.outside >= 180) g.locked = false;
             if (g.visible) { confirm(null); g.visible = false; }
           }
-        } else {
+        } else if (!playing) {
           g.since = g.outside = 0;
           if (g.visible) { confirm(null); g.visible = false; }
         }
@@ -277,7 +307,7 @@ export function useTuner(enabled: boolean, tolerance: number) {
           };
           smooth.current = point;
           show(point);
-        } else if (next && age > 205) {
+        } else if (!playing && next && age > 205) {
           latest.current = null;
           smooth.current = null;
           show(null);

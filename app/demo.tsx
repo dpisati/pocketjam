@@ -34,12 +34,36 @@ function position(t: number) {
   const c = cents(t);
   return 195 + (148.42 * c) / (32 + Math.abs(c));
 }
+function trail(t: number) {
+  const points = [];
+  for (let i = 84; i >= 0; i--)
+    points.push((i === 84 ? "M" : "L") + position(t - (i * 3.2) / 84).toFixed(2) + " " + (199 + i * 2));
+  return points.join(" ");
+}
+
+function reading(c: number, en: boolean) {
+  const f = (392 * 2 ** (c / 1200)).toFixed(1);
+  const delta = Math.round(c);
+  return (en ? f : f.replace(".", ",")) + " Hz · " + (delta > 0 ? "+" : "") +
+    delta + " cents · " + (en ? "Target" : "Alvo") + " G4";
+}
+
+// A transient crossing is not a successful tuning. Keep one neutral prompt
+// through the fine adjustments, then confirm once per settled gesture.
+function prompt(t: number, en: boolean) {
+  if (t >= 4.75 && t < 8.36) return en ? "In tune!" : "No tom!";
+  if (t >= 1.98 && t < 4.75) return en ? "Fine-tune slowly" : "Ajuste aos poucos";
+  return en ? "Tighten the string ↑" : "Aperte a corda ↑";
+}
+const initialTrail = trail(0);
+const initialMarker = "translate(" + position(0).toFixed(2) + " 160.5)";
+
 export default function Demo({ en }: { en: boolean }) {
   const svg = useRef<SVGSVGElement>(null);
   const [paused, pause] = useState(false),
-    [reduced, reduce] = useState(true);
+    [reduced, reduce] = useState<boolean | null>(null);
   const time = useRef(0);
-  const [confirmed, setConfirmed] = useState(false);
+
   useEffect(() => {
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => reduce(media.matches);
@@ -53,57 +77,34 @@ export default function Demo({ en }: { en: boolean }) {
       marker = root.querySelector("g")!,
       numbers = root.querySelector(".demo-data")!,
       tip = root.querySelector(".demo-tip")!;
+    const badge = root.querySelector(".confirmation")!;
+    let lastRead = -1;
     function render(t: number) {
-      const c = cents(t),
-        ok = Math.abs(c) <= 5;
-      // The final approach stays within ±5 cents from about 4.4 s.
-      setConfirmed(ok && t >= 4.75);
-      const x = position(t);
-      marker.setAttribute("transform", "translate(" + x.toFixed(2) + " 160.5)");
-      const points = [];
-      for (let i = 112; i >= 0; i--)
-        points.push(
-          (i === 112 ? "M" : "L") +
-            position(t - (i * 3.2) / 112).toFixed(2) +
-            " " +
-            (199 + i * 1.5),
-        );
-      path.setAttribute("d", points.join(" "));
-      const f = (392 * 2 ** (c / 1200)).toFixed(1);
-      const delta = Math.round(c);
-      const label =
-        (en ? f : f.replace(".", ",")) +
-        " Hz · " +
-        (delta > 0 ? "+" : "") +
-        delta +
-        " cents · " +
-        (en ? "Target" : "Alvo") +
-        " G4";
-      if (numbers.textContent !== label) numbers.textContent = label;
-      const guide = ok
-        ? en
-          ? "In tune!"
-          : "No tom!"
-        : c < 0
-          ? en
-            ? "Tighten the string ↑"
-            : "Aperte a corda ↑"
-          : en
-            ? "Loosen the string ↓"
-            : "Afrouxe a corda ↓";
+      marker.setAttribute("transform", "translate(" + position(t).toFixed(2) + " 160.5)");
+      path.setAttribute("d", trail(t));
+      const settled = t >= 4.75 && t < 8.36;
+      if (badge.getAttribute("data-burst") !== String(settled)) {
+        badge.setAttribute("data-burst", String(settled));
+        root.style.setProperty("--note", settled ? "#59edbd" : "#ffc081");
+      }
+      if (t < lastRead || t - lastRead >= 0.125) {
+        lastRead = t;
+        const label = reading(cents(t), en);
+        if (numbers.textContent !== label) numbers.textContent = label;
+      }
+      const guide = prompt(t, en);
       if (tip.textContent !== guide) tip.textContent = guide;
-      root.style.setProperty("--note", ok ? "#59edbd" : "#ffc081");
     }
+    if (reduced === null) return;
     render(reduced ? 6.2 : time.current);
     if (reduced || paused) return;
-    let frame = 0,
-      last = 0;
+    let frame = 0, last = 0;
     const animate = (now: number) => {
-      if (last)
-        time.current = (time.current + Math.min(60, now - last) / 1000) % 9.4;
+      frame = requestAnimationFrame(animate);
+      if (last && now - last < 31) return;
+      if (last) time.current = (time.current + Math.min(60, now - last) / 1000) % 9.4;
       last = now;
       render(time.current);
-      frame = requestAnimationFrame(animate);
     };
     const observer = new IntersectionObserver(([entry]) => {
       cancelAnimationFrame(frame);
@@ -139,18 +140,19 @@ export default function Demo({ en }: { en: boolean }) {
         </defs>
         <path
           fill="none"
+          d={initialTrail}
           stroke="url(#demo-fade)"
           strokeWidth="3.2"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <g transform="translate(195 160.5)">
+        <g transform={initialMarker}>
           <polygon points="-8,25 8,25 0,42" fill="var(--note)" />
           <circle r="26" fill="#101418" stroke="var(--note)" strokeWidth="3" />
           <text y="7" fill="white" fontSize="19" fontWeight="800">
             G4
           </text>
-          {confirmed && <Confirmation demo burst={!reduced} />}
+          <Confirmation demo />
         </g>
         <rect x="61" y="369" width="268" height="25" rx="12" fill="#101418" />
         <text
@@ -160,7 +162,7 @@ export default function Demo({ en }: { en: boolean }) {
           fontSize="14"
           fill="#b5c2ca"
           fontWeight="650"
-        />
+        >{reading(cents(0), en)}</text>
         <rect x="101" y="407" width="188" height="24" rx="12" fill="#101418" />
         <text
           className="demo-tip"
@@ -169,7 +171,7 @@ export default function Demo({ en }: { en: boolean }) {
           fontSize="15"
           fill="var(--note)"
           fontWeight="750"
-        />
+        >{prompt(0, en)}</text>
         <circle
           cx="46"
           cy="541"
@@ -179,7 +181,7 @@ export default function Demo({ en }: { en: boolean }) {
           strokeWidth="2"
         />
       </svg>
-      {!reduced && (
+      {reduced === false && (
         <button
           className="demo-control" data-paused={paused}
           onClick={() => pause(!paused)}

@@ -18,6 +18,19 @@ await Promise.all(
       });
       p.setDefaultTimeout(6500);
       await p.addInitScript(() => {
+        // Feed speaker output back into the synthetic mic. Keep tests inaudible.
+        window.pings = 0;
+        const connect = AudioNode.prototype.connect;
+        AudioNode.prototype.connect = function (target, ...rest) {
+          if (target === this.context.destination) {
+            window.pings++;
+            const sink = this.context.createMediaStreamDestination();
+            connect.call(this, sink);
+            window.c.createMediaStreamSource(sink.stream).connect(window.input);
+            return target;
+          }
+          return connect.call(this, target, ...rest);
+        };
         window.wins = 0;
         document.addEventListener("animationstart", (event) => {
           if (event.animationName === "confirmNote") window.wins++;
@@ -50,7 +63,7 @@ await Promise.all(
               n.gain.value = 0.001;
               src.connect(n).connect(dest);
               src.start();
-              Object.assign(window, { s, g, n, c });
+              Object.assign(window, { s, g, n, c, input: dest });
               return dest.stream;
             },
           },
@@ -81,6 +94,7 @@ await Promise.all(
       await capture("darkwin");
       await p.waitForTimeout(700);
       assert.equal(await p.evaluate(()=>window.wins),1);
+      assert.equal(await p.evaluate(()=>window.pings),1);
       await p.evaluate(()=>{window.g.gain.value=0;window.n.gain.value=.09;});
       await p.waitForTimeout(600);
       assert.equal(await badge.count(),0);
@@ -91,6 +105,7 @@ await Promise.all(
       await badge.waitFor();
       assert.equal(await badge.getAttribute("data-burst"),"false");
       assert.equal(await p.evaluate(()=>window.wins),1);
+      assert.equal(await p.evaluate(()=>window.pings),1);
       await frequency(301);
       await p.waitForTimeout(440);
       assert.equal(await badge.count(),0);
@@ -112,9 +127,26 @@ await Promise.all(
       await p.waitForTimeout(800);
       await badge.waitFor();
       assert.equal(await badge.evaluate(el=>el.getAnimations({subtree:true}).length),0);
+      assert.equal(await p.evaluate(()=>window.pings),4);
+      await p.getByRole("button", { name: "Settings" }).click();
+      await p.getByRole("group", { name: "In-tune sound" }).getByText("Off").click();
+      await p.getByRole("button", { name: "Close" }).click();
+      await frequency(392);
+      await p.waitForTimeout(820);
+      await badge.waitFor();
+      assert.equal(await p.evaluate(()=>window.pings),4);
+      assert.equal(await p.evaluate(()=>localStorage.getItem("pocketjam.tuningSound")),"off");
       await p.setViewportSize({width:568,height:320});
       await capture("landwin");
-      console.log(engine.name(), "no noise/silence repeats, rearm, string change, reduced motion OK");
+      await p.reload();
+      await p.locator(".numbers").tap();
+      await p.locator(".retry,[data-mic=on]").waitFor();
+      if (await p.locator(".retry").isVisible()) await p.locator(".retry").tap();
+      await p.locator("[data-mic=on]").waitFor();
+      await p.evaluate(() => window.c.resume());
+      await badge.waitFor();
+      assert.equal(await p.evaluate(()=>window.pings),0);
+      console.log(engine.name(), "4 pings, loopback, mute reload, no noise/silence repeats, rearm, string change, reduced motion OK");
     }finally {await b.close()}
   })
 );

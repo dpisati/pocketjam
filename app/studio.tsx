@@ -20,6 +20,7 @@ import { Confirmation } from "./confirmation";
 import { useTuner } from "./use-tuner";
 export default function Page() {
   const [light, theme] = useState(false);
+  const [sound, setSound] = useState(true);
   const [precision, adjust] = useState(0);
   useEffect(() => {
     document.documentElement.dataset.theme = light ? "light" : "dark";
@@ -35,6 +36,7 @@ export default function Page() {
     try {
       if (localStorage.getItem("pocketjam.instrument") === "1")
         changeInstrument(1);
+      setSound(localStorage.getItem("pocketjam.tuningSound") !== "off");
       theme(localStorage.getItem("pocketjam.theme") === "light");
       adjust(Number(localStorage.getItem("pocketjam.precision")) || 0);
       const level = Number(localStorage.getItem("pocketjam.skill"));
@@ -83,7 +85,7 @@ export default function Page() {
     stop,
     instrument,
     changeInstrument,
-  } = useTuner(tool === 0, tolerance);
+  } = useTuner(tool === 0, tolerance, sound);
 
   function savePref(k: string, v: string) {
     try {
@@ -217,6 +219,18 @@ export default function Page() {
             }}
           />
         </div>
+        <Pair
+          label={en ? "In-tune sound" : "Som ao afinar"}
+          value={sound ? "on" : "off"}
+          options={[
+            ["on", en ? "On" : "Ligado"],
+            ["off", en ? "Off" : "Desligado"],
+          ]}
+          onChange={(value) => {
+            setSound(value === "on");
+            savePref("tuningSound", value);
+          }}
+        />
       </dialog>
       {tool === 3 ? (
         <Youtube en={en} />

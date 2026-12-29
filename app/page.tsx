@@ -180,14 +180,17 @@ export default function Landing() {
         </div>
         <div className="showcase">
           <svg className="backlines" viewBox="0 0 1100 600" aria-hidden="true">
-            {Array.from({ length: 9 }, (_, i) => (
+            {Array.from({ length: 3 }, (_, group) => (
               <path
-                key={i}
+                key={group}
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.1"
-                d={`M-80 ${330 + i * 18} C130 ${95 - i * 15} 340 ${670 + i * 12} 585 ${325 + i * 6} S925 ${90 + i * 16} 1200 315`}
-                style={{ animationDelay: `-${i * 0.56}s` }}
+                d={Array.from({ length: Math.min(3, 9 - group * 3) }, (_, j) => {
+                    const i = group * 3 + j;
+                    return `M-80 ${330 + i * 18} C130 ${95 - i * 15} 340 ${670 + i * 12} 585 ${325 + i * 6} S925 ${90 + i * 16} 1200 315`;
+                  }).join(" ")}
+                style={{ animationDelay: `-${group * 1.8}s` }}
               />
             ))}
           </svg>
@@ -224,14 +227,17 @@ export default function Landing() {
               aria-hidden="true"
               viewBox="0 0 600 420"
             >
-              {Array.from({ length: 26 }, (_, i) => (
+              {Array.from({ length: 3 }, (_, group) => (
                 <path
-                  key={i}
+                  key={group}
                   fill="none"
                   stroke="currentColor"
                   strokeWidth=".9"
-                  style={{ animationDelay: `-${i * 0.23}s` }}
-                  d={`M-20 ${180 + i * 3} C110 ${-160 + i * 25} 148 ${600 - i * 11} 300 205 S490 ${-80 + i * 25} 620 ${210 - i * 4}`}
+                  style={{ animationDelay: `-${group * 2.1}s` }}
+                  d={Array.from({ length: Math.min(9, 26 - group * 9) }, (_, j) => {
+                    const i = group * 9 + j;
+                    return `M-20 ${180 + i * 3} C110 ${-160 + i * 25} 148 ${600 - i * 11} 300 205 S490 ${-80 + i * 25} 620 ${210 - i * 4}`;
+                  }).join(" ")}
                 />
               ))}
             </svg>

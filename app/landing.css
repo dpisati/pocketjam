@@ -562,11 +562,12 @@
   height: 100%;
   text-anchor: middle;
   pointer-events: none;
-  --note: #59edbd;
+  --note: #ffc081;
 }
-.tuning-demo path {
-  filter: drop-shadow(0 0 3px #59edbd66);
-}
+.tuning-demo .confirmation[data-burst="false"] { visibility: hidden; }
+.tuning-demo text { font-variant-numeric: tabular-nums; }
+.promo .screen .tuning-demo { transition: none; }
+
 .promo .screen .demo-control {
   position: absolute;
   inset: auto 2% 9% auto;
@@ -743,12 +744,12 @@
     animation: drift 7s ease-in-out infinite;
   }
   .promo .backlines path { animation-name: current; animation-duration: 10s; }
-  .promo .soundscape path:nth-child(n+10):nth-child(-n+17),
-  .promo .backlines path:nth-child(n+6) {
+  .promo .soundscape path:nth-child(2),
+  .promo .backlines path:nth-child(2) {
     animation-direction: reverse;
     animation-duration: 8.5s;
   }
-  .promo .soundscape path:nth-child(n+18) { animation-duration: 6s; }
+  .promo .soundscape path:nth-child(3) { animation-duration: 6s; }
   .promo .soundscape {
     animation: soundBreath 5s ease-in-out infinite alternate;
   }
