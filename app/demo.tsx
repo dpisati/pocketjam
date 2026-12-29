@@ -6,13 +6,13 @@ import { Pause, Play } from "lucide-react";
 // same visual model. No audio context or microphone runs on the landing page.
 const gesture = [
   [0, -23],
-  [0.48, -31],
-  [1.35, -18],
-  [2.65, 9],
-  [3.05, 12],
-  [4.15, -7],
-  [4.95, 2.5],
-  [5.7, -1],
+  [0.45, -28],
+  [1.22, -16],
+  [2.32, 7],
+  [2.62, 9],
+  [3.46, -5.5],
+  [4.22, 1.8],
+  [5.1, -0.8],
   [6.38, 0.3],
   [7.95, 0],
   [8.75, -9],
@@ -24,10 +24,10 @@ function cents(t: number) {
   const [a, x] = gesture[i - 1],
     [b, y] = gesture[i];
   const u = (time - a) / (b - a);
+  const base = x + (y - x) * u * u * (3 - 2 * u);
   return (
-    x +
-    (y - x) * u * u * (3 - 2 * u) +
-    (0.22 + 0.008 * Math.abs(x)) * Math.sin((time * Math.PI * 6) / 9.4)
+    base +
+    (0.22 + 0.008 * Math.abs(base)) * Math.sin((time * Math.PI * 6) / 9.4)
   );
 }
 function position(t: number) {
@@ -50,9 +50,13 @@ function reading(c: number, en: boolean) {
 
 // A transient crossing is not a successful tuning. Keep one neutral prompt
 // through the fine adjustments, then confirm once per settled gesture.
+const confirmedAt = 3.95;
+function inTune(t: number) {
+  return t >= confirmedAt && t < 8.36;
+}
 function prompt(t: number, en: boolean) {
-  if (t >= 4.75 && t < 8.36) return en ? "In tune!" : "No tom!";
-  if (t >= 1.98 && t < 4.75) return en ? "Fine-tune slowly" : "Ajuste aos poucos";
+  if (inTune(t)) return en ? "In tune!" : "No tom!";
+  if (t >= 1.75 && t < confirmedAt) return en ? "Fine-tune slowly" : "Ajuste aos poucos";
   return en ? "Tighten the string ↑" : "Aperte a corda ↑";
 }
 const initialTrail = trail(0);
@@ -82,7 +86,7 @@ export default function Demo({ en }: { en: boolean }) {
     function render(t: number) {
       marker.setAttribute("transform", "translate(" + position(t).toFixed(2) + " 160.5)");
       path.setAttribute("d", trail(t));
-      const settled = t >= 4.75 && t < 8.36;
+      const settled = inTune(t);
       if (badge.getAttribute("data-burst") !== String(settled)) {
         badge.setAttribute("data-burst", String(settled));
         root.style.setProperty("--note", settled ? "#59edbd" : "#ffc081");
