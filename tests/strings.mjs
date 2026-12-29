@@ -121,7 +121,9 @@ await Promise.all(
       console.log(engine.name(), { maxHz, maxCents, count });
       assert.ok(maxHz < 1 && maxCents < 3);
       await p.evaluate(() =>
-        g.gain.exponentialRampToValueAtTime(0.00001, c.currentTime + 1.4),
+        g.gain
+          .setValueAtTime(0.6, c.currentTime)
+          .exponentialRampToValueAtTime(0.00001, c.currentTime + 1.4),
       );
       await p.waitForTimeout(400);
       assert.equal(await p.locator(".pin").innerText(), "E4");
@@ -132,7 +134,8 @@ await Promise.all(
       assert.equal(await p.locator(".pin").innerText(), "");
       await p.evaluate(() => (n.gain.value = 0));
       await p.waitForTimeout(1500);
-      assert.equal(await p.locator(".trace path").getAttribute("d"), "");
+      assert.equal(await p.locator(".trace").getAttribute("data-rest"), "true");
+      assert.match(await p.locator(".trace path").getAttribute("d"), /L50 0$/);
       console.log(engine.name(), "decay, noise, silence OK");
     } finally {
       await b.close();

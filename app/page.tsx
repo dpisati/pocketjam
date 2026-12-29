@@ -6,7 +6,6 @@ import {
   Guitar,
   Timer,
   BookOpen,
-  ListMusic,
   Drum,
   Smartphone,
   WifiOff,
@@ -36,18 +35,11 @@ const tools = [
     "Find finger positions for 240 cavaquinho chords. Practice changes with four-chord samba progressions.",
   ],
   [
-    ListMusic,
-    "Repertório",
-    "Songbook",
-    "Guarde suas próprias cifras no aparelho, marque favoritas e simplifique acordes sem perder a versão original.",
-    "Keep your own chord sheets on your device, mark favorites and simplify chords while preserving the original.",
-  ],
-  [
     Drum,
     "Bases",
     "Backing",
-    "Explore dez referências no YouTube ou monte uma roda de samba offline com sete instrumentos e BPM ajustável na aba Roda (Beta).",
-    "Explore ten YouTube references or build an offline samba circle with seven percussion parts and adjustable tempo in Samba (Beta).",
+    "Escolha entre dez bases de samba no YouTube, de 60 a 110 BPM. Confira o andamento e o canal antes de abrir o vídeo.",
+    "Choose from ten samba backing tracks on YouTube, from 60 to 110 BPM. Check the tempo and channel before opening a video.",
   ],
 ] as const;
 type Install = Event & { prompt: () => Promise<void> };
@@ -188,8 +180,8 @@ export default function Landing() {
             </h1>
             <p>
               {t(
-                "Afine seu instrumento, consulte acordes e pratique com uma roda de samba no bolso.",
-                "Tune your instrument, look up chords and practice with a samba circle in your pocket.",
+                "Afine seu instrumento, marque o tempo, consulte acordes e encontre bases de samba no YouTube.",
+                "Tune your instrument, keep time, look up chords and find samba backing tracks on YouTube.",
               )}
             </p>
             <div className="actions">
@@ -219,13 +211,19 @@ export default function Landing() {
                 />
               ))}
             </svg>
-            <img
-              className="device"
-              width="390"
-              height="844"
-              src={"/" + (en ? "en" : "pt") + tab + ".webp"}
-              alt={tools[tab][en ? 2 : 1]}
-            />
+            <div className="phone">
+              <span className="sidekeys" aria-hidden />
+              <div className="glass">
+                {" "}
+                <img
+                  className="device"
+                  width="390"
+                  height="844"
+                  src={"/" + (en ? "en" : "pt") + tab + ".webp"}
+                  alt={tools[tab][en ? 2 : 1]}
+                />
+              </div>
+            </div>{" "}
           </div>
           <div className="preview">
             <div
@@ -252,8 +250,8 @@ export default function Landing() {
             <div className="kicker">{t("Recursos", "Features")}</div>
             <h2>
               {t(
-                "Do primeiro acorde à roda.",
-                "From first chord to samba circle.",
+                "Quatro ferramentas para praticar.",
+                "Four tools for practice.",
               )}
             </h2>
             <p>
@@ -303,8 +301,8 @@ export default function Landing() {
               [
                 t("Entre no ritmo", "Find your groove"),
                 t(
-                  "Em Bases, abra Roda (Beta) e comece só com o pandeiro a 70 BPM. Adicione o surdo quando as trocas ficarem confortáveis.",
-                  "In Backing, select Samba (Beta) and start with just the pandeiro at 70 BPM. Bring in the surdo once the changes feel comfortable.",
+                  "Em Bases, abra o vídeo de 70 BPM no YouTube. Quando as trocas ficarem confortáveis, experimente o de 80 BPM.",
+                  "In Backing, open the 70 BPM track on YouTube. Once the changes feel comfortable, try the 80 BPM track.",
                 ),
               ],
             ].map(([title, text], i) => (
@@ -325,8 +323,8 @@ export default function Landing() {
             <h2>{t("Como instalar", "How to install")}</h2>
             <p>
               {t(
-                "Abra uma vez com internet. Depois, até a roda de samba funciona offline. Os vídeos do YouTube precisam de conexão.",
-                "Open once online. Even the samba circle works offline after that. YouTube videos require internet.",
+                "Depois do primeiro acesso, use o afinador, o metrônomo e os acordes mesmo sem internet.",
+                "After your first visit, use the tuner, metronome and chords even without an internet connection.",
               )}
             </p>
             {install && (
@@ -377,15 +375,15 @@ export default function Landing() {
               [
                 t("Preciso criar uma conta?", "Do I need an account?"),
                 t(
-                  "Não. Favoritos, ajustes e cifras ficam neste navegador. Limpar os dados do site apaga essas informações.",
-                  "No. Favorites, settings and chord sheets stay in this browser. Clearing site data removes them.",
+                  "Não. Ajustes e favoritos do metrônomo ficam neste navegador. Limpar os dados do site apaga essas informações.",
+                  "No. Settings and metronome favorites stay in this browser. Clearing site data removes them.",
                 ),
               ],
               [
                 t("O que funciona offline?", "What works offline?"),
                 t(
-                  "Após o primeiro carregamento, as cinco ferramentas funcionam sem rede. Links e vídeos do YouTube precisam de internet.",
-                  "After the first load, all five tools work offline. YouTube links and videos require internet.",
+                  "O afinador, o metrônomo, os acordes e a lista de bases ficam disponíveis offline. Assistir aos vídeos no YouTube exige conexão.",
+                  "The tuner, metronome, chords and backing track list work offline. Watching videos on YouTube requires an internet connection.",
                 ),
               ],
               [
@@ -417,8 +415,8 @@ export default function Landing() {
             <h2>{t("Por que criei o PocketJam", "Why I built PocketJam")}</h2>
             <p>
               {t(
-                "Quando pego o cavaquinho, quero afinar, ligar o metrônomo e tirar uma dúvida de acorde sem perder o ritmo. Criei o PocketJam para ter tudo isso à mão. E quando falta companhia para ensaiar, é só chamar a roda.",
-                "When I pick up my cavaquinho, I want to tune up, start a metronome and check a chord without missing a beat. I built PocketJam to keep all three within reach. And when I’m practicing solo, I can always bring in the samba circle.",
+                "Quando pego o cavaquinho, quero afinar, ligar o metrônomo e tirar uma dúvida de acorde sem perder o ritmo. Criei o PocketJam para ter tudo isso à mão.",
+                "When I pick up my cavaquinho, I want to tune up, start a metronome and check a chord without missing a beat. I built PocketJam to keep all three within reach.",
               )}
             </p>
             <a className="launch" href="/app">

@@ -2,17 +2,50 @@ import { useEffect, useRef, useState } from "react";
 import { pitch, measure } from "@/lib/pitch.mjs";
 import { instruments } from "@/lib/tuning.mjs";
 export const xForCents = (c: number) => 50 + (41 * c) / (32 + Math.abs(c));
-type Sample = {
-  at: number;
-  index: number;
-  cents: number;
-  breakBefore: boolean;
+type Sample = { at: number; x: number; active: boolean };
+type Trail = {
+  path: string;
+  x: number;
+  changes: { offset: number; active: boolean }[];
 };
+const idle: Trail = { path: "", x: 50, changes: [] };
+function curve(history: Sample[], now: number): Trail {
+  const changes: Trail["changes"] = [];
+  const y = (p: Sample) => (now - p.at) / 32;
+  const commands: string[] = [];
+  for (let i = 0; i < history.length; i++) {
+    const point = history[i],
+      after = history[i + 1];
+    if (!i || history[i - 1].active !== point.active) {
+      const offset = Math.max(0, 1 - y(point) / 100);
+      if (i)
+        changes.push({
+          offset: Math.max(changes[changes.length - 1].offset, offset - 0.02),
+          active: !point.active,
+        });
+      changes.push({ offset, active: point.active });
+    }
+    if (!i) commands.push("M" + point.x.toFixed(2) + " " + y(point).toFixed(2));
+    else if (after)
+      commands.push(
+        "Q" +
+          point.x.toFixed(2) +
+          " " +
+          y(point).toFixed(2) +
+          " " +
+          ((point.x + after.x) / 2).toFixed(2) +
+          " " +
+          ((y(point) + y(after)) / 2).toFixed(2),
+      );
+  }
+  const x = +history[history.length - 1].x.toFixed(2);
+  // Keep the SVG endpoint and the pin on exactly the same frame.
+  return { x, path: commands.join(" ") + " L" + x + " 0", changes };
+}
 export function useTuner(enabled: boolean) {
-  const busy = useRef(false);
-  const samples = useRef<Sample[]>([]);
-  const [trace, draw] = useState("");
-  const [opacity, fade] = useState(1);
+  const busy = useRef(false),
+    samples = useRef<Sample[]>([]);
+  const [trace, draw] = useState<Trail>(idle);
   type Reading = { hz: number; index: number; cents: number };
   const latest = useRef<Reading | null>(null),
     smooth = useRef<Reading | null>(null);
@@ -20,8 +53,7 @@ export function useTuner(enabled: boolean) {
     samples.current = [];
     latest.current = null;
     smooth.current = null;
-    fade(1);
-    draw("");
+    draw(idle);
   }
   const [status, set] = useState("off"),
     [error, fail] = useState(""),
@@ -213,38 +245,25 @@ export function useTuner(enabled: boolean) {
           };
           smooth.current = point;
           show(point);
-          fade(1);
-          const last = history.at(-1);
-          if (target.current !== -1)
-            history.push({
-              ...point,
-              at: now,
-              breakBefore: !last || now - last.at > 224,
-            });
-        } else if (next && age > 340) {
-          fade(Math.max(0.15, 1 - (age - 340) / 330));
-          if (age > 680) {
-            show(null);
-            latest.current = null;
-            smooth.current = null;
-            fade(1);
-          }
+        } else if (next && age > 205) {
+          latest.current = null;
+          smooth.current = null;
+          show(null);
         }
+        // Rest is visual only. Never pass a neutral sample to the pitch readout.
+        const last = history.at(-1);
+        const active = !!smooth.current && target.current !== -1;
+        const goal = active ? xForCents(smooth.current!.cents) : 50;
+        const previous = last?.x ?? 50;
+        const rate = active ? 31 : 120;
+        const x = goal + (previous - goal) * Math.exp(-Math.min(dt, 40) / rate);
         while (history.length && history[0].at < now - 3200) history.shift();
-        draw(
-          history
-            .map(
-              (v, i) =>
-                (!i || v.breakBefore ? "M" : "L") +
-                xForCents(v.cents).toFixed(2) +
-                " " +
-                (i === history.length - 1 && age < 200
-                  ? 0
-                  : (now - v.at) / 32
-                ).toFixed(2),
-            )
-            .join(" "),
-        );
+        history.push({
+          at: now,
+          x: Math.abs(goal - x) < 0.02 ? goal : x,
+          active,
+        });
+        draw(curve(history, now));
         frame = requestAnimationFrame(render);
       }
       render();
@@ -260,7 +279,7 @@ export function useTuner(enabled: boolean) {
   }
   return {
     trace,
-    opacity,
+
     status,
     error,
     manual,

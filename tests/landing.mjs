@@ -53,9 +53,23 @@ for (const engine of [chromium, webkit]) {
     await p.waitForFunction(
       () => document.querySelector("#story img").naturalWidth > 0,
     );
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 4; i++) {
       await p.locator(".preview button").nth(i).tap();
       await p.locator(".device").evaluate((i) => i.decode());
+      assert.ok(
+        await p.locator(".device").evaluate((i) => {
+          const r = i.getBoundingClientRect(),
+            g = i.parentElement.getBoundingClientRect();
+          return (
+            Math.abs(r.height - (r.width * i.naturalHeight) / i.naturalWidth) <
+              0.5 &&
+            r.top >= g.top &&
+            r.bottom <= g.bottom &&
+            r.left >= g.left &&
+            r.right <= g.right
+          );
+        }),
+      );
       assert.equal(
         await p.locator(".device").getAttribute("src"),
         "/pt" + i + ".webp",
@@ -91,7 +105,7 @@ for (const engine of [chromium, webkit]) {
     }
     await p.locator("#story a").tap();
     await p.locator(".tools").waitFor();
-    assert.equal(await p.locator(".tools button").count(), 5);
+    assert.equal(await p.locator(".tools button").count(), 4);
     await p.getByText("Tuner", { exact: true }).first().waitFor();
     await p.context().setOffline(false);
     await p.getByRole("button", { name: "Settings", exact: true }).tap();

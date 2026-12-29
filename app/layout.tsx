@@ -7,7 +7,7 @@ export const metadata = {
   metadataBase: new URL("https://music.pisati.dev"),
   title: "PocketJam | Afinador, metrônomo e acordes de cavaquinho",
   description:
-    "Afine cavaquinho e violão, pratique com metrônomo e bases de samba e consulte acordes e cifras no celular. Funciona offline.",
+    "Afine cavaquinho e violão, use o metrônomo e consulte acordes offline. Encontre bases de samba no YouTube.",
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
@@ -16,7 +16,7 @@ export const metadata = {
     locale: "pt_BR",
     title: "PocketJam • Afinou? Bora tocar.",
     description:
-      "Afinador, metrônomo, acordes, repertório e bases de samba no seu bolso.",
+      "Afinador, metrônomo, acordes e links para bases de samba no YouTube.",
     images: [
       {
         url: "/share.png",
@@ -29,7 +29,7 @@ export const metadata = {
   twitter: {
     card: "summary_large_image",
     title: "PocketJam",
-    description: "Cinco ferramentas para praticar música no celular.",
+    description: "Quatro ferramentas para praticar música no celular.",
     images: ["/share.png"],
   },
   manifest: "/manifest.webmanifest",

@@ -2,10 +2,9 @@
 import { Choice, Pair } from "./choice";
 import { translator } from "./translate";
 import { noteName } from "@/lib/pitch.mjs";
-import Backing from "./backing";
+import Youtube from "./youtube";
 import { Drum } from "lucide-react";
-import Songs from "./songs";
-import { ListMusic } from "lucide-react";
+
 import { levels } from "@/lib/levels.mjs";
 import Library from "./library";
 import { Settings, BookOpen } from "lucide-react";
@@ -17,7 +16,7 @@ import { AudioLines, Mic, CircleHelp, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { instruments } from "@/lib/tuning.mjs";
 import Headstock from "./headstock";
-import { useTuner, xForCents } from "./use-tuner";
+import { useTuner } from "./use-tuner";
 export default function Page() {
   const [light, theme] = useState(false);
   const [precision, adjust] = useState(0);
@@ -73,7 +72,7 @@ export default function Page() {
     manual,
     select,
     trace,
-    opacity,
+
     reading: r,
     status,
     error,
@@ -216,10 +215,8 @@ export default function Page() {
           />
         </div>
       </dialog>
-      {tool === 4 ? (
-        <Backing en={en} />
-      ) : tool === 3 ? (
-        <Songs skill={skill} en={en} />
+      {tool === 3 ? (
+        <Youtube en={en} />
       ) : tool === 2 ? (
         <Library en={en} />
       ) : metro ? (
@@ -259,15 +256,63 @@ export default function Page() {
               <div className="rail">
                 <svg
                   className="trace"
+                  data-rest={!r}
                   viewBox="0 0 100 100"
                   preserveAspectRatio="none"
                   aria-hidden
                 >
+                  <defs>
+                    <linearGradient
+                      id="historyInk"
+                      gradientUnits="userSpaceOnUse"
+                      x1="0"
+                      y1="100"
+                      x2="0"
+                      y2="0"
+                    >
+                      {trace.changes.map(({ offset, active }, i) => (
+                        <stop
+                          key={i}
+                          offset={offset}
+                          stopColor={active ? "var(--mint)" : "var(--rest-ink)"}
+                        />
+                      ))}
+                    </linearGradient>
+                    <linearGradient
+                      id="historyFade"
+                      gradientUnits="userSpaceOnUse"
+                      x1="0"
+                      y1="100"
+                      x2="0"
+                      y2="0"
+                    >
+                      <stop stopColor="white" stopOpacity=".09" />
+                      <stop offset=".7" stopColor="white" stopOpacity=".82" />
+                      <stop offset="1" stopColor="white" />
+                    </linearGradient>
+                    <mask
+                      id="ageMask"
+                      maskUnits="userSpaceOnUse"
+                      x="-4"
+                      y="-4"
+                      width="108"
+                      height="108"
+                    >
+                      <rect
+                        x="-4"
+                        y="-4"
+                        width="108"
+                        height="108"
+                        fill="url(#historyFade)"
+                      />
+                    </mask>
+                  </defs>
                   <path
-                    d={trace}
+                    mask="url(#ageMask)"
+                    d={trace.path}
                     fill="none"
-                    stroke="var(--mint)"
-                    strokeWidth="4"
+                    stroke="url(#historyInk)"
+                    strokeWidth="2.7"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     vectorEffect="non-scaling-stroke"
@@ -277,8 +322,7 @@ export default function Page() {
                 <div
                   className="pin"
                   style={{
-                    opacity,
-                    left: xForCents(c) + "%",
+                    left: trace.x + "%",
                   }}
                 >
                   {!r ? <AudioLines size={24} /> : noteName(r.hz)}
@@ -422,16 +466,6 @@ export default function Page() {
           onClick={() => {
             stop();
             switchTool(3);
-          }}
-        >
-          <ListMusic size={17} />
-          {en ? "Songbook" : "Repertório"}
-        </button>
-        <button
-          aria-pressed={tool === 4}
-          onClick={() => {
-            stop();
-            switchTool(4);
           }}
         >
           <Drum size={17} />

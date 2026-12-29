@@ -142,14 +142,87 @@
     transparent
   );
 }
-.promo .device {
-  width: min(72%, 294px);
-  border: 6px solid #1a2228;
-  border-radius: 34px;
+
+.promo .phone {
+  width: min(74%, 296px);
+  container-type: inline-size;
+  position: relative;
+  background: linear-gradient(
+    110deg,
+    #616768,
+    #e1e7e7 8%,
+    #5e686b 15%,
+    #34383b 46%,
+    #a0aeb1 80%,
+    #35383d 95%,
+    #bfc3ca
+  );
+  padding: 3px;
+  border-radius: 15% / 7%;
   box-shadow:
-    0 0 0 1px #687672,
-    0 28px 60px #0009;
-  transform: rotate(4deg);
+    inset 0 0 0 1px #e5f3ff75,
+    0 28px 65px #000b;
+}
+.promo .sidekeys {
+  position: absolute;
+  left: -2px;
+  width: 3px;
+  height: 8%;
+  top: 25%;
+  background: #919ca0;
+  border-radius: 3px;
+  box-shadow: 0 22cqw 0 #859298;
+}
+.promo .phone:after {
+  content: "";
+  position: absolute;
+  top: 33%;
+  right: -2px;
+  width: 2px;
+  height: 12%;
+  background: #8d999f;
+  border-radius: 2px;
+}
+.promo .glass {
+  position: relative;
+  background: #101418;
+  border: 2cqw solid #050607;
+  border-radius: 14% / 6.5%;
+  overflow: hidden;
+  padding-block: 6.3cqw 5.2cqw;
+}
+.promo .glass:before,
+.promo .glass:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 40px;
+}
+.promo .glass:before {
+  width: 24%;
+  height: 4cqw;
+  top: 1.8cqw;
+  background:
+    radial-gradient(
+      circle at 88% 50%,
+      #33465d 0.7cqw,
+      #131523 1cqw,
+      transparent 1.4cqw
+    ),
+    #030405;
+}
+.promo .glass:after {
+  width: 33%;
+  height: 1cqw;
+  bottom: 2.5cqw;
+  background: #e2e6eb;
+}
+.promo .device {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
 }
 .promo .preview {
   align-self: start;
@@ -271,14 +344,9 @@
   }
   .promo .stage {
     grid-area: auto;
-    height: clamp(295px, 83vw, 400px);
-    overflow: hidden;
-    mask-image: linear-gradient(black 86%, transparent);
   }
-  .promo .device {
-    width: min(70%, 300px);
-    transform: none;
-    margin-top: 5px;
+  .promo .phone {
+    width: min(72vw, 270px);
   }
   .promo .preview {
     margin: 0 auto;

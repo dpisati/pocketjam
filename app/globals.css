@@ -371,7 +371,9 @@ main .tools button {
   inset: calc(var(--diam) + 12px) 0 0;
   width: 100%;
   height: calc(100% - var(--diam) - 12px);
-  filter: drop-shadow(0 0 4px #59edbd77);
+  --rest-ink: #95a6b2;
+  filter: drop-shadow(0 0 2.5px #59edbd88);
+  transition: filter 0.18s;
 }
 .gridface .rail:before,
 .gridface .rail:after {
@@ -505,4 +507,12 @@ main .instrument:not(.guitar) :is(.s0, .s3) {
   main:not(:has(.retry, .guitar)) .gridface .rail {
     height: clamp(155px, 28dvh, 272px);
   }
+}
+
+main .trace[data-rest="true"] {
+  filter: drop-shadow(0 0 1.5px #a7bdc940);
+}
+main .rail:has(.trace[data-rest="true"]) .pin {
+  color: var(--muted);
+  --tint: var(--muted);
 }

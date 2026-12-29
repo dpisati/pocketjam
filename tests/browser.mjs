@@ -81,7 +81,9 @@ for (const engine of [chromium, webkit]) {
       );
     });
     await p.waitForTimeout(620);
-    const xs = [...(await path()).matchAll(/[LM]([0-9.]+)/g)].map((m) => +m[1]);
+    const xs = [...(await path()).matchAll(/[LMQ]([0-9.]+)/g)].map(
+      (m) => +m[1],
+    );
     assert.ok(Math.max(...xs) - Math.min(...xs) > 14);
     await p.evaluate(() => (window.level.gain.value = 0));
     await p.waitForTimeout(105);
@@ -95,11 +97,11 @@ for (const engine of [chromium, webkit]) {
 
     await p.evaluate(() => (window.level.gain.value = 1));
     await p.waitForTimeout(320);
-    assert.ok((await path()).split("M").length >= 3);
+    assert.equal((await path()).split("M").length, 2);
     if (process.env.TRACE)
       await p.screenshot({ path: "/tmp/pocket-trace.png" });
     await p.locator(".s3").click();
-    assert.ok(!(await path()).includes("50.00 "));
+    assert.ok((await path()).length < 900);
     console.log("traçado, mudança de alvo e silêncio OK");
 
     await p.getByText(/Aperte/).waitFor({ timeout: 3000 });
@@ -191,22 +193,12 @@ for (const engine of [chromium, webkit]) {
       await p.locator(".tools button").nth(2).tap();
       await p.locator(".shape").first().waitFor();
       await p.locator(".tools button").nth(3).tap();
-      await p.locator(".songlist button").first().waitFor();
-      await p.locator(".favorite").first().tap();
-      await p.reload();
-      await p.locator(".tools button").nth(3).tap();
-      await p
-        .locator(".favorite[aria-pressed=true]")
-        .first()
-        .waitFor({ timeout: 3500 });
-      await p.locator(".tools button").last().tap();
+      await p.locator(".videos a").first().waitFor();
+      assert.equal(await p.locator(".videos a").count(), 10);
       assert.equal(
-        await p.evaluate(async () => (await caches.match("/hits.wav"))?.ok),
-        true,
+        await p.evaluate(async () => Boolean(await caches.match("/hits.wav"))),
+        false,
       );
-      await p.locator(".base-tabs button:last-child").tap();
-      await p.locator(".back-play").tap();
-      await p.getByText("Pausar").waitFor({ timeout: 3500 });
       assert.deepEqual(external, []);
       console.log("offline OK");
     }

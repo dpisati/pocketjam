@@ -1,3 +1,4 @@
+import "./backing.css";
 import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 const refs = [
