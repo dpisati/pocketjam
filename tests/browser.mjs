@@ -203,6 +203,10 @@ for (const engine of [chromium, webkit]) {
         .first()
         .waitFor({ timeout: 3500 });
       await p.locator(".tools button").last().tap();
+      assert.equal(
+        await p.evaluate(async () => (await caches.match("/hits.wav"))?.ok),
+        true,
+      );
       await p.locator(".back-play").tap();
       await p.getByText("Pausar").waitFor({ timeout: 3500 });
       assert.deepEqual(external, []);

@@ -1,9 +1,10 @@
+import Youtube from "./youtube";
 import { useEffect, useRef, useState } from "react";
 import { parts, defaults, ensemble, type Mix } from "./percussion";
 import { Minus, Plus, Volume2, VolumeX, Pause, Play } from "lucide-react";
 import "./backing.css";
 const storage = "pocketjam.backing.v1";
-export default function Backing({ en }: { en: boolean }) {
+function Roda({ en }: { en: boolean }) {
   const [mix, set] = useState(defaults),
     [step, beat] = useState(-1),
     [playing, run] = useState(false),
@@ -70,9 +71,8 @@ export default function Backing({ en }: { en: boolean }) {
     }
   }
   return (
-    <section className="backing">
+    <>
       <div className="groove">
-        <h2>{en ? "Samba backing" : "Roda de samba"}</h2>
         <div className="pulse-row">
           {Array.from({ length: 8 }, (_, i) => (
             <i key={i} data-on={playing && Math.floor(step / 4) === i} />
@@ -156,6 +156,27 @@ export default function Backing({ en }: { en: boolean }) {
           {playing ? (en ? "Pause" : "Pausar") : en ? "Play" : "Tocar"}
         </button>
       </div>
+    </>
+  );
+}
+
+export default function Backing({ en }: { en: boolean }) {
+  const [video, select] = useState(false);
+  return (
+    <section className="backing">
+      <div
+        className="base-tabs"
+        role="group"
+        aria-label={en ? "Source" : "Fonte"}
+      >
+        <button aria-pressed={!video} onClick={() => select(false)}>
+          {en ? "Samba circle" : "Roda"}
+        </button>
+        <button aria-pressed={video} onClick={() => select(true)}>
+          YouTube
+        </button>
+      </div>
+      {video ? <Youtube en={en} /> : <Roda en={en} />}
     </section>
   );
 }

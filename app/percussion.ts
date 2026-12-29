@@ -12,10 +12,10 @@ export const parts = [
   en,
   steps: Array.from(steps.replaceAll(" ", ""), Number),
 }));
-export const defaults = { bpm: 96, volume: 65, enabled: parts.map(() => true) };
+export const defaults = { bpm: 90, volume: 65, enabled: parts.map(() => true) };
 export type Mix = typeof defaults;
 const tau = 2 * Math.PI;
-// Modal resonances, sliding drum modes and filtered noise. No downloaded samples.
+// Modal resonances, sliding drum modes and filtered noise. Also provides a fully procedural kit.
 export function strike(ctx: BaseAudioContext, id: number, power: number) {
   const duration = [
     0.18,
@@ -106,7 +106,11 @@ export function strike(ctx: BaseAudioContext, id: number, power: number) {
   }
   return sample;
 }
-export function createDrums(ctx: BaseAudioContext, initial: Mix) {
+export function createDrums(
+  ctx: BaseAudioContext,
+  initial: Mix,
+  bank?: AudioBuffer,
+) {
   const master = ctx.createGain();
   master.connect(ctx.destination);
   master.gain.value = initial.volume / 100;
@@ -116,18 +120,64 @@ export function createDrums(ctx: BaseAudioContext, initial: Mix) {
     pan.pan.value = [-0.24, 0.42, -0.4, 0, 0.08, -0.32, 0.24][id];
     gain.connect(pan).connect(master);
     gain.gain.value = initial.enabled[id] ? 1 : 0;
-    return { gain, samples: [1, 2, 3].map((n) => strike(ctx, id, n)) };
+    return {
+      gain,
+      counts: [0, 0, 0, 0],
+      samples: [1, 2, 3].map((n) => strike(ctx, id, n)),
+    };
   });
   function hit(step: number, next: number, delta: number, mix: Mix) {
     const at = next + [0, 0.035, -0.024, -0.04][step % 4] * delta;
     parts.forEach((part, id) => {
       const power = part.steps[step];
       if (!power || !mix.enabled[id]) return;
-      const src = ctx.createBufferSource();
-      src.buffer = tracks[id].samples[power - 1];
-      src.playbackRate.value = 1 + 0.009 * Math.sin(step * 7 + id);
-      src.connect(tracks[id].gain);
-      src.start(at);
+      const track = tracks[id];
+      const count = track.counts[power]++;
+      const variation = Math.sin(count * 4.31 + id * 3 + step);
+      const time = Math.max(
+        0,
+        at +
+          [0, -0.028, 0.003, -0.005, 0.005, -0.012, 0.002][id] +
+          variation * 0.003,
+      );
+      const velocity = 1 + 0.08 * Math.cos(count * 5.4 + id + step);
+      function play(
+        buffer: AudioBuffer,
+        rate: number,
+        level: number,
+        offset?: number,
+      ) {
+        const src = ctx.createBufferSource(),
+          amp = ctx.createGain();
+        src.buffer = buffer;
+        src.playbackRate.value = rate * (1 + 0.014 * variation);
+        amp.gain.value = level * velocity;
+        src.connect(amp).connect(track.gain);
+        if (offset === undefined) src.start(time);
+        else src.start(time, offset, 0.5);
+      }
+      // Six half-second slots per voice, two takes per articulation.
+      if (bank) {
+        const offset = (id * 6 + (power - 1) * 2 + (count % 2)) / 2;
+        const rate = [
+          1,
+          1.09,
+          1,
+          power === 3 ? 0.8 : 1.03,
+          power === 1 ? 1.24 : 0.78,
+          1.12,
+          1.07,
+        ][id];
+        play(
+          bank,
+          rate,
+          [0.29, 0.114, 0.076, 0.43, 0.24, 0.107, 0.176][id] *
+            [0, 0.48, 0.73, 1][power],
+          offset,
+        );
+      }
+      if (!bank || id === 3 || id === 4)
+        play(track.samples[power - 1], 1, bank ? 0.23 : 1);
     });
     return at;
   }
@@ -138,7 +188,12 @@ export function ensemble(
   initial: Mix,
   onStep: (step: number) => void,
 ) {
-  const { hit, master, tracks } = createDrums(ctx, initial);
+  let kit: ReturnType<typeof createDrums> | undefined;
+  async function load() {
+    const res = await fetch("/hits.wav");
+    if (!res.ok) throw Error("Kit");
+    return ctx.decodeAudioData(await res.arrayBuffer());
+  }
   let mix = initial,
     step = 0,
     next = ctx.currentTime + 0.075,
@@ -155,7 +210,7 @@ export function ensemble(
       step = (step + skip) % 32;
     }
     while (next < now + 0.13) {
-      const at = hit(step, next, delta, mix);
+      const at = kit!.hit(step, next, delta, mix);
       queue.push({ step, at });
       next += delta;
       step = (step + 1) % 32;
@@ -174,6 +229,8 @@ export function ensemble(
   return {
     update(value: Mix) {
       mix = value;
+      if (!kit) return;
+      const { tracks, master } = kit;
       tracks.forEach(({ gain }, id) =>
         gain.gain.setTargetAtTime(
           mix.enabled[id] ? 1 : 0,
@@ -185,6 +242,13 @@ export function ensemble(
     },
     async resume() {
       await ctx.resume();
+      if (!kit) {
+        const bank = await load().catch(() => undefined);
+        if (closed) return;
+        kit = createDrums(ctx, mix, bank);
+        next = ctx.currentTime + 0.075;
+      }
+
       if (!closed && !timer) {
         schedule();
         paint();

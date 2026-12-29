@@ -1,4 +1,4 @@
-const version = "pocketjam-v8";
+const version = "pocketjam-v10";
 self.addEventListener("install", (event) =>
   event.waitUntil(
     (async () => {
@@ -12,6 +12,7 @@ self.addEventListener("install", (event) =>
       await cache.addAll([
         ...new Set([
           ...assets,
+          "/hits.wav",
           "/180.png",
           "/192.png",
           "/512.png",
@@ -46,7 +47,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(fetch(req).catch(() => caches.match("/")));
   } else if (
     url.pathname.startsWith("/_next/static/") ||
-    /\.(png|webmanifest)$/.test(url.pathname)
+    /\.(wav|png|webmanifest)$/.test(url.pathname)
   ) {
     event.respondWith(
       (async () => {
