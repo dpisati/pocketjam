@@ -4,7 +4,9 @@ const b = await chromium.launch({ channel: "chrome" });
 try {
   const p = await b.newPage();
   p.setDefaultTimeout(4000);
-  await p.goto(process.env.URL || "http://localhost:3000");
+  await p.goto(
+    new URL("/app", process.env.URL || "http://localhost:3000").href,
+  );
   await p.locator(".tools button").nth(3).click();
   await p.getByText("Adicionar").click();
   await p.getByLabel("Título", { exact: true }).fill("Teste local");

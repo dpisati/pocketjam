@@ -1,9 +1,9 @@
-const version = "pocketjam-v10";
+const version = "pocketjam-v12";
 self.addEventListener("install", (event) =>
   event.waitUntil(
     (async () => {
       const cache = await caches.open(version);
-      const html = await fetch("/", { cache: "reload" });
+      const html = await fetch("/app", { cache: "reload" });
       if (!html.ok) throw Error("Página indisponível");
       const content = await html.clone().text();
       const assets = [
@@ -13,13 +13,16 @@ self.addEventListener("install", (event) =>
         ...new Set([
           ...assets,
           "/hits.wav",
+          "/32.png",
+          "/maskable.png",
+          "/mark.svg",
           "/180.png",
           "/192.png",
           "/512.png",
           "/manifest.webmanifest",
         ]),
       ]);
-      await cache.put("/", html);
+      await cache.put("/app", html);
       await self.skipWaiting();
     })(),
   ),
@@ -43,11 +46,11 @@ self.addEventListener("fetch", (event) => {
   const req = event.request,
     url = new URL(req.url);
   if (url.origin !== location.origin || req.method !== "GET") return;
-  if (req.mode === "navigate" && url.pathname === "/") {
-    event.respondWith(fetch(req).catch(() => caches.match("/")));
+  if (req.mode === "navigate" && ["/", "/app"].includes(url.pathname)) {
+    event.respondWith(fetch(req).catch(() => caches.match("/app")));
   } else if (
     url.pathname.startsWith("/_next/static/") ||
-    /\.(wav|png|webmanifest)$/.test(url.pathname)
+    /\.(wav|svg|png|webmanifest)$/.test(url.pathname)
   ) {
     event.respondWith(
       (async () => {

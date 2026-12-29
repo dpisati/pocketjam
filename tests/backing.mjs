@@ -26,7 +26,9 @@ for (const engine of [chromium, webkit]) {
       requests++;
       return r.abort();
     });
-    await p.goto(process.env.URL || "http://localhost:3000");
+    await p.goto(
+      new URL("/app", process.env.URL || "http://localhost:3000").href,
+    );
     const tap = (s) => p.locator(s).first().tap();
     const open = () => p.locator(".tools button").last().tap();
     await open();

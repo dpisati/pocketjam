@@ -7,7 +7,9 @@ for (const engine of [chromium, webkit]) {
   try {
     const p = await b.newPage({ isMobile: true, hasTouch: true });
     p.setDefaultTimeout(4000);
-    await p.goto(process.env.URL || "http://localhost:3000");
+    await p.goto(
+      new URL("/app", process.env.URL || "http://localhost:3000").href,
+    );
     await p.locator(".tools button").nth(1).tap();
     for (const lang of ["pt", "en"]) {
       if (lang === "en") {

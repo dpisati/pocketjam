@@ -10,7 +10,9 @@ for (const engine of [chromium, webkit]) {
     await p.addInitScript(() =>
       Object.defineProperty(navigator, "mediaDevices", { value: undefined }),
     );
-    await p.goto(process.env.URL || "http://localhost:3000");
+    await p.goto(
+      new URL("/app", process.env.URL || "http://localhost:3000").href,
+    );
     const screen = async (width, height, tag) => {
       await p.setViewportSize({ width, height });
       await p.waitForTimeout(120);

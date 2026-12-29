@@ -1,476 +1,384 @@
 "use client";
-import { Choice, Pair } from "./choice";
-import { translator } from "./translate";
-import { noteName } from "@/lib/pitch.mjs";
-import Backing from "./backing";
-import { Drum } from "lucide-react";
-import Songs from "./songs";
-import { ListMusic } from "lucide-react";
-import { levels } from "@/lib/levels.mjs";
-import Library from "./library";
-import { Settings, BookOpen } from "lucide-react";
-import { useEffect } from "react";
-import Metro from "./metro";
-import { Timer, Guitar } from "lucide-react";
-import { useRef, useState } from "react";
-import { AudioLines, Mic, CircleHelp, RotateCcw, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { instruments } from "@/lib/tuning.mjs";
-import Headstock from "./headstock";
-import { useTuner, xForCents } from "./use-tuner";
-export default function Page() {
-  const [light, theme] = useState(false);
-  const [precision, adjust] = useState(0);
+import { useState, useEffect } from "react";
+import {
+  ArrowUpRight,
+  ArrowRight,
+  Guitar,
+  Timer,
+  BookOpen,
+  ListMusic,
+  Drum,
+  Smartphone,
+  WifiOff,
+  ShieldCheck,
+} from "lucide-react";
+import "./landing.css";
+const tools = [
+  [
+    Guitar,
+    "Afinador",
+    "Tuner",
+    "Toque uma corda do cavaquinho ou violão. Veja a nota, a frequência e o caminho até o centro da afinação.",
+    "Pluck a cavaquinho or guitar string. Follow the pitch trace and frequency until the note is in tune.",
+  ],
+  [
+    Timer,
+    "Metrônomo",
+    "Metronome",
+    "Marque o andamento com o dedo. Escolha a subdivisão e silencie tempos para praticar o pulso interno.",
+    "Tap the tempo, set subdivisions and mute beats to practice keeping time.",
+  ],
+  [
+    BookOpen,
+    "Acordes",
+    "Chords",
+    "Veja onde colocar cada dedo em 240 acordes de cavaquinho. Pratique as trocas com os quadradinhos de samba.",
+    "Find finger positions for 240 cavaquinho chords. Practice changes with four-chord samba progressions.",
+  ],
+  [
+    ListMusic,
+    "Repertório",
+    "Songbook",
+    "Guarde suas próprias cifras no aparelho, marque favoritas e simplifique acordes sem perder a versão original.",
+    "Keep your own chord sheets on your device, mark favorites and simplify chords while preserving the original.",
+  ],
+  [
+    Drum,
+    "Bases",
+    "Backing",
+    "Monte uma roda de samba com sete instrumentos de percussão. Escolha quem toca e ajuste o BPM.",
+    "Build a samba circle with seven percussion parts. Pick the players and set the tempo.",
+  ],
+] as const;
+type Install = Event & { prompt: () => Promise<void> };
+export default function Landing() {
+  const [en, set] = useState(false),
+    [tab, choose] = useState(0),
+    [install, offer] = useState<Install>();
+  const t = (pt: string, english: string) => (en ? english : pt);
   useEffect(() => {
-    document.documentElement.dataset.theme = light ? "light" : "dark";
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", light ? "#f6faf9" : "#101418");
-  }, [light]);
-  const [skill, setSkill] = useState(0);
-  const [en, setEn] = useState(false);
-  const [storageError, warn] = useState(false);
-  const prefs = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+    if (
+      matchMedia("(display-mode: standalone)").matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone
+    ) {
+      location.replace("/app");
+      return;
+    }
     try {
-      if (localStorage.getItem("pocketjam.instrument") === "1")
-        changeInstrument(1);
-      theme(localStorage.getItem("pocketjam.theme") === "light");
-      adjust(Number(localStorage.getItem("pocketjam.precision")) || 0);
-      const level = Number(localStorage.getItem("pocketjam.skill"));
-      setSkill([0, 1, 2, 3].includes(level) ? level : 0);
-      const chosen = localStorage.getItem("pocketjam.target");
-      const count =
-        localStorage.getItem("pocketjam.instrument") === "1" ? 6 : 4;
-      if (
-        chosen !== null &&
-        Number.isInteger(+chosen) &&
-        +chosen >= -1 &&
-        +chosen < count
-      )
-        select(+chosen);
-
-      setEn(localStorage.getItem("pocketjam.language") === "en");
-    } catch {
-      warn(true);
+      set(localStorage.getItem("pocketjam.language") === "en");
+    } catch {}
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator)
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    function available(e: Event) {
+      e.preventDefault();
+      offer(e as Install);
     }
-  }, []);
-  useEffect(() => {
-    function warning() {
-      warn(true);
-    }
-    window.addEventListener("storage-failed", warning);
-    return () => window.removeEventListener("storage-failed", warning);
+    window.addEventListener("beforeinstallprompt", available);
+    return () => window.removeEventListener("beforeinstallprompt", available);
   }, []);
   useEffect(() => {
     document.documentElement.lang = en ? "en" : "pt-BR";
   }, [en]);
-  const t = translator(en);
-  const format = (n: number) => n.toFixed(1).replace(".", en ? "." : ",");
-  const [tool, switchTool] = useState(0);
-  const metro = tool === 1;
-  const {
-    manual,
-    select,
-    trace,
-    opacity,
-    reading: r,
-    status,
-    error,
-    start,
-    stop,
-    instrument,
-    changeInstrument,
-  } = useTuner(tool === 0);
-
-  function savePref(k: string, v: string) {
-    try {
-      localStorage.setItem("pocketjam." + k, v);
-    } catch {
-      warn(true);
-    }
-  }
-  function selectString(index: number | null) {
-    select(index);
-    try {
-      if (index === null) localStorage.removeItem("pocketjam.target");
-      else localStorage.setItem("pocketjam.target", String(index));
-    } catch {
-      warn(true);
-    }
-  }
-  const { notes, names, labels } = instruments[instrument];
-  const dialog = useRef<HTMLDialogElement>(null);
-  const tolerance = precision || [5, 5, 4, 2][skill];
-  const active =
-      manual === -1 || r?.index === -1 ? null : (manual ?? r?.index ?? null),
-    c = r?.cents ?? 0,
-    ok = Math.abs(c) <= tolerance,
-    on = status === "on",
-    waiting = status === "asking";
+  const open = t("Abrir app", "Open app");
   return (
-    <main className="mx-auto flex flex-col">
-      <header className="flex items-center justify-between">
-        <h1 className="flex items-center gap-2">
-          <AudioLines color="var(--mint)" strokeWidth={2.7} size={26} />
-          PocketJam
-        </h1>
-        <div className="flex">
-          {tool === 0 && (
-            <div className="flex">
-              <button
-                aria-label={t("Reiniciar afinação")}
-                onClick={() => selectString(null)}
-              >
-                <RotateCcw size={19} />
-              </button>
-              <button
-                aria-label={t("Como afinar")}
-                onClick={() => dialog.current?.showModal()}
-              >
-                <CircleHelp size={21} />
-              </button>
+    <div className="promo">
+      <div className="wrap">
+        <div className="topline">
+          <a href="/" className="word">
+            <img width="34" height="34" src="/mark.svg" alt="" />
+            PocketJam
+          </a>
+          <a className="aboutlink" href="#features">
+            {t("Recursos", "Features")}
+          </a>
+          <a className="aboutlink" href="#install">
+            {t("Como instalar", "Installation")}
+          </a>
+          <a className="aboutlink" href="#faq">
+            FAQ
+          </a>
+          <a className="aboutlink" href="#story">
+            {t("Quem fez", "About")}
+          </a>
+          <button
+            aria-label={t("Switch to English", "Mudar para português")}
+            onClick={() => {
+              set(!en);
+              try {
+                localStorage.setItem("pocketjam.language", en ? "pt" : "en");
+              } catch {}
+            }}
+          >
+            {en ? "PT" : "EN"}
+          </button>
+          <a href="/app">
+            {open}
+            <ArrowUpRight />
+          </a>
+        </div>
+        <div className="showcase">
+          <div className="intro">
+            <div className="kicker">
+              <i />
+              {t("Cavaquinho & violão", "Cavaquinho & guitar")}
             </div>
-          )}
-          <button
-            aria-label={en ? "Settings" : "Configurações"}
-            onClick={() => prefs.current?.showModal()}
-          >
-            <Settings size={20} />
-          </button>
-        </div>
-      </header>
-      <dialog className="settings" ref={prefs}>
-        <div className="flex items-center justify-between">
-          <h2>{en ? "Settings" : "Configurações"}</h2>
-          <button
-            aria-label={en ? "Close" : "Fechar"}
-            onClick={() => prefs.current?.close()}
-          >
-            <X />
-          </button>
-        </div>
-        <Pair
-          label={en ? "Language" : "Idioma"}
-          value={en ? "en" : "pt"}
-          options={[
-            ["pt", "Português"],
-            ["en", "English"],
-          ]}
-          onChange={(v) => {
-            setEn(v === "en");
-            savePref("language", v);
-          }}
-        />
-        <div className="setting-field">
-          {en ? "Playing level" : "Nível musical"}
-          <Choice
-            label={en ? "Playing level" : "Nível musical"}
-            value={String(skill)}
-            options={levels.map((labels, i) => [String(i), labels[+en]])}
-            onChange={(v) => {
-              setSkill(+v);
-              savePref("skill", v);
-            }}
-          />
-        </div>
-        <p>
-          {
-            (en
-              ? [
-                  "Guided tuning, rhythm tips and simplified charts.",
-                  "Target frequencies, tempo shortcuts and original charts.",
-                  "Tighter tuning, beat intervals and chord counts.",
-                  "Fine tuning, subdivision timing and chart diagnostics.",
-                ]
-              : [
-                  "Afinação guiada, dicas de ritmo e cifras simplificadas.",
-                  "Frequência alvo, atalhos de BPM e cifras originais.",
-                  "Afinação mais precisa, duração do tempo e contagem de acordes.",
-                  "Ajuste fino, duração das subdivisões e detalhes da cifra.",
-                ])[skill]
-          }
-        </p>
-        <Pair
-          label={en ? "Theme" : "Tema"}
-          value={light ? "light" : "dark"}
-          options={[
-            ["dark", en ? "Dark" : "Escuro"],
-            ["light", en ? "Light" : "Claro"],
-          ]}
-          onChange={(v) => {
-            theme(v === "light");
-            savePref("theme", v);
-          }}
-        />
-        <div className="setting-field">
-          {en ? "Tuning tolerance" : "Tolerância do afinador"}
-          <Choice
-            label={en ? "Tuning tolerance" : "Tolerância do afinador"}
-            value={String(precision)}
-            options={[
-              [
-                "0",
-                (en ? "Profile" : "Perfil") +
-                  " · ±" +
-                  [5, 5, 4, 2][skill] +
-                  " cents",
-              ],
-              ...[2, 4, 5, 10].map((n): [string, string] => [
-                String(n),
-                "±" + n + " cents",
-              ]),
-            ]}
-            onChange={(v) => {
-              adjust(+v);
-              savePref("precision", v);
-            }}
-          />
-        </div>
-      </dialog>
-      {tool === 4 ? (
-        <Backing en={en} />
-      ) : tool === 3 ? (
-        <Songs skill={skill} en={en} />
-      ) : tool === 2 ? (
-        <Library skill={skill} en={en} />
-      ) : metro ? (
-        <Metro skill={skill} en={en} />
-      ) : (
-        <>
-          <div className="gridface">
-            <section className="top flex items-center justify-between">
-              <Choice
-                className="instrument-picker"
-                label={t("Instrumento")}
-                value={String(instrument)}
-                options={instruments.map((v, i) => [String(i), t(v.name)])}
-                onChange={(v) => {
-                  if (+v === instrument) return;
-                  changeInstrument(+v);
-                  selectString(null);
-                  savePref("instrument", v);
-                }}
-              />
-              <button
-                role="switch"
-                aria-label="Auto"
-                aria-checked={manual === null}
-                onClick={() =>
-                  selectString(manual === null ? (active ?? -1) : null)
-                }
-              >
-                Auto
-                <i />
-              </button>
-            </section>
-            <section
-              className="meter text-center"
-              data-color={r && !ok ? "warn" : "normal"}
+            <h1>
+              {t("Afinou?", "In tune?")}
+              <br />
+              <em>{t("Bora tocar.", "Let’s play.")}</em>
+            </h1>
+            <p>
+              {t(
+                "Afine seu instrumento, consulte acordes e pratique com uma roda de samba no bolso.",
+                "Tune your instrument, look up chords and practice with a samba circle in your pocket.",
+              )}
+            </p>
+            <div className="actions">
+              <a className="launch" href="/app">
+                {open}
+                <ArrowRight />
+              </a>
+              <a href="#install">
+                <Smartphone />
+                {t("Instalar", "Install")}
+              </a>
+            </div>
+          </div>
+          <div className="stage">
+            <svg
+              className="soundscape"
+              aria-hidden="true"
+              viewBox="0 0 600 420"
             >
-              <div className="rail">
-                <svg
-                  className="trace"
-                  viewBox="0 0 100 100"
-                  preserveAspectRatio="none"
-                  aria-hidden
+              {Array.from({ length: 26 }, (_, i) => (
+                <path
+                  key={i}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth=".9"
+                  d={`M-20 ${180 + i * 3} C110 ${-160 + i * 25} 148 ${600 - i * 11} 300 205 S490 ${-80 + i * 25} 620 ${210 - i * 4}`}
+                />
+              ))}
+            </svg>
+            <img
+              className="device"
+              width="390"
+              height="844"
+              src={"/" + (en ? "en" : "pt") + tab + ".webp"}
+              alt={tools[tab][en ? 2 : 1]}
+            />
+          </div>
+          <div className="preview">
+            <div
+              role="group"
+              aria-label={t("Conheça as ferramentas", "Explore tools")}
+            >
+              {tools.map(([Icon, pt, english], i) => (
+                <button
+                  key={pt}
+                  aria-pressed={i === tab}
+                  onClick={() => choose(i)}
                 >
-                  <path
-                    d={trace}
-                    fill="none"
-                    stroke="var(--mint)"
-                    strokeWidth="3.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                </svg>
+                  <Icon />
+                  {t(pt, english)}
+                </button>
+              ))}
+            </div>
+            <p aria-live="polite">{tools[tab][en ? 4 : 3]}</p>
+          </div>
+        </div>
 
-                <div
-                  className="pin"
-                  style={{
-                    opacity,
-                    left: xForCents(c) + "%",
-                  }}
-                >
-                  {!r ? <AudioLines size={24} /> : noteName(r.hz)}
+        <section id="features">
+          <div>
+            <div className="kicker">{t("Recursos", "Features")}</div>
+            <h2>
+              {t(
+                "Do primeiro acorde à roda.",
+                "From first chord to samba circle.",
+              )}
+            </h2>
+            <p>
+              {t(
+                "Escolha seu nível nos ajustes. Comece com posições fáceis ou explore o catálogo completo.",
+                "Pick your level in settings. Start with easy fingerings or explore the full catalog.",
+              )}
+            </p>
+            <a className="launch" href="/app">
+              {open}
+              <ArrowRight />
+            </a>
+          </div>
+          <div className="features">
+            {tools.map(([Icon, pt, english, copy, text]) => (
+              <div key={pt}>
+                <Icon />
+                <div>
+                  <b>{t(pt, english)}</b>
+                  <p>{t(copy, text)}</p>
                 </div>
               </div>
-              <div className="numbers">
-                {r ? format(r.hz) : "—"} Hz <span>·</span>{" "}
-                {r && active !== null
-                  ? (c >= 0.5 ? "+" : "") + Math.round(c)
-                  : "—"}{" "}
-                cents
-                {active !== null && (
-                  <>
-                    {" "}
-                    · {en ? "Target" : "Alvo"} {labels[active]}
-                  </>
-                )}
-              </div>
-              <p role="status">
-                {t(error) ||
-                  (waiting
-                    ? t("Permita o acesso ao microfone")
-                    : !on
-                      ? t("Preparando microfone…")
-                      : manual === -1
-                        ? t("Selecione uma corda")
-                        : r?.index === -1
-                          ? t("Fora da faixa do instrumento")
-                          : !r
-                            ? manual === null
-                              ? t("Toque uma corda solta")
-                              : `${en ? "Play string " + (notes.length - manual) : "Toque a " + (notes.length - manual) + "ª corda"} · ${format(notes[manual])} Hz`
-                            : ok
-                              ? t("No tom!")
-                              : c < 0
-                                ? t("Aperte a corda ↑")
-                                : t("Afrouxe a corda ↓"))}
-              </p>
-            </section>
+            ))}
           </div>
-          <section className={instrument ? "instrument guitar" : "instrument"}>
-            <Headstock active={active} guitar={!!instrument} />
-            {names.map((n, i) => (
-              <button
-                key={i}
-                aria-label={
-                  en
-                    ? `String ${notes.length - i}, ${labels[i]}`
-                    : `${notes.length - i}ª corda, ${n} ${labels[i]}`
-                }
-                aria-pressed={active === i}
-                className={`string s${i}`}
-                onClick={() => selectString(i)}
-              >
-                <strong>{en ? labels[i][0] : n}</strong>
-                <small>{labels[i]}</small>
-              </button>
+        </section>
+        <section id="practice">
+          <div className="kicker">{t("Como usar", "Getting started")}</div>
+          <h2>
+            {t("Um treino em três passos.", "A three-step practice session.")}
+          </h2>
+          <div>
+            {[
+              [
+                t("Afine", "Tune up"),
+                t(
+                  "Escolha o instrumento e permita o microfone. Toque uma corda por vez até a linha chegar ao centro.",
+                  "Choose your instrument and allow microphone access. Play one string at a time until the line reaches the center.",
+                ),
+              ],
+              [
+                t("Pratique a troca", "Practice changes"),
+                t(
+                  "Abra Acordes, escolha Quadradinhos e comece pelo de Sol. Passe pelas quatro posições devagar.",
+                  "In Chords, select four-chord progressions and start in G. Move slowly through the four shapes.",
+                ),
+              ],
+              [
+                t("Entre no ritmo", "Find your groove"),
+                t(
+                  "Em Bases, comece só com o pandeiro a 70 BPM. Adicione o surdo quando as trocas ficarem confortáveis.",
+                  "In Backing, start with just the pandeiro at 70 BPM. Bring in the surdo once the changes feel comfortable.",
+                ),
+              ],
+            ].map(([title, text], i) => (
+              <article key={title}>
+                <small>0{i + 1}</small>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </article>
             ))}
-          </section>
-          <footer>
-            {!error && on && (
-              <small className="tune-tip">
-                {!skill
-                  ? en
-                    ? "Mute the other strings"
-                    : "Abafe as outras cordas"
-                  : (active === null
-                      ? labels.join(" · ")
-                      : format(notes[active]) + " Hz") +
-                    (skill > 1 ? " · ±" + tolerance + " cents" : "")}
-              </small>
-            )}
-            {error ? (
-              <Button className="retry" onClick={start}>
-                <Mic />
-                {t("Tentar novamente")}
-              </Button>
-            ) : (
-              <small className="listening">
-                <Mic size={15} color={on ? "var(--mint)" : "currentColor"} />
-                {on ? t("Ouvindo") : t("Aguardando")}
-              </small>
-            )}
-          </footer>
-          <dialog ref={dialog}>
-            <div className="flex items-center justify-between">
-              <h2>{t("Como afinar")}</h2>
-              <button
-                aria-label={t("Fechar")}
-                onClick={() => dialog.current?.close()}
-              >
-                <X />
-              </button>
+          </div>
+        </section>
+        <section id="install">
+          <div>
+            <div className="kicker">
+              <Smartphone />
+              PocketJam
             </div>
+            <h2>{t("Como instalar", "How to install")}</h2>
             <p>
               {t(
-                "Permita o microfone e toque uma corda solta por vez. Abafe as outras cordas.",
+                "Abra uma vez com internet. Depois, até a roda de samba funciona offline. Os vídeos do YouTube precisam de conexão.",
+                "Open once online. Even the samba circle works offline after that. YouTube videos require internet.",
               )}
             </p>
+            {install && (
+              <button
+                className="launch"
+                onClick={() => {
+                  install.prompt().catch(() => {});
+                  offer(undefined);
+                }}
+              >
+                {t("Instalar agora", "Install now")}
+                <ArrowRight />
+              </button>
+            )}
+          </div>
+          <div className="guide">
+            <b>iPhone · Safari</b>
             <p>
               {t(
-                "A linha central é o alvo. O traçado mostra os últimos 3,2 segundos, com a leitura mais recente no topo. O modo automático escolhe a nota mais próxima. Se a corda estiver muito desafinada, toque na nota ao lado da tarraxa para fixá-la.",
+                "Toque em Compartilhar e escolha Adicionar à Tela de Início. Confirme em Adicionar.",
+                "Tap Share and select Add to Home Screen. Tap Add to confirm.",
               )}
             </p>
-            {notes.map((f, i) => (
-              <div key={i} className="flex justify-between">
-                <b>
-                  {notes.length - i}
-                  {en ? "" : "ª"} · {en ? labels[i][0] : names[i]} ({labels[i]})
-                </b>
-                {format(f)} Hz
-              </div>
+            <b>Android · Chrome</b>
+            <p>
+              {t(
+                "Abra o menu ⋮ e toque em Adicionar à tela inicial ou Instalar aplicativo. Confirme a instalação.",
+                "Open the ⋮ menu and tap Add to Home screen or Install app. Confirm installation.",
+              )}
+            </p>
+          </div>
+        </section>
+
+        <section id="faq">
+          <div>
+            <div className="kicker">FAQ</div>
+            <h2>{t("Dúvidas frequentes", "Frequently asked questions")}</h2>
+          </div>
+          <div>
+            {[
+              [
+                t("O microfone fica gravando?", "Is my microphone recorded?"),
+                t(
+                  "O afinador analisa o som no aparelho e descarta o áudio. Ao sair do afinador, o microfone é liberado.",
+                  "The tuner analyzes sound on your device and discards the audio. Leaving the tuner releases the microphone.",
+                ),
+              ],
+              [
+                t("Preciso criar uma conta?", "Do I need an account?"),
+                t(
+                  "Não. Favoritos, ajustes e cifras ficam neste navegador. Limpar os dados do site apaga essas informações.",
+                  "No. Favorites, settings and chord sheets stay in this browser. Clearing site data removes them.",
+                ),
+              ],
+              [
+                t("O que funciona offline?", "What works offline?"),
+                t(
+                  "Após o primeiro carregamento, as cinco ferramentas funcionam sem rede. Links e vídeos do YouTube precisam de internet.",
+                  "After the first load, all five tools work offline. YouTube links and videos require internet.",
+                ),
+              ],
+              [
+                t("Posso usar no violão?", "Can I use a guitar?"),
+                t(
+                  "Sim. Toque no nome do instrumento no afinador para escolher Violão. Os diagramas de acordes são para cavaquinho.",
+                  "Yes. Tap the instrument name in the tuner and select Guitar. Chord diagrams are for cavaquinho.",
+                ),
+              ],
+            ].map(([title, text]) => (
+              <details key={title}>
+                <summary>{title}</summary>
+                <p>{text}</p>
+              </details>
             ))}
+          </div>
+        </section>
+        <section id="story">
+          <img
+            src="/founder.webp"
+            alt={t(
+              "Daniel Pisati tocando cavaquinho",
+              "Daniel Pisati playing cavaquinho",
+            )}
+            loading="lazy"
+          />
+          <div>
+            <div className="kicker">Daniel Pisati</div>
+            <h2>{t("Por que criei o PocketJam", "Why I built PocketJam")}</h2>
             <p>
               {t(
-                "Ajuste a tarraxa aos poucos até o marcador ficar no centro. A tolerância é de 5 cents. Use ↺ para reiniciar.",
-              ).replace("5 cents", tolerance + " cents")}
+                "Quando pego o cavaquinho, quero afinar, ligar o metrônomo e tirar uma dúvida de acorde sem perder o ritmo. Criei o PocketJam para ter tudo isso à mão. E quando falta companhia para ensaiar, é só chamar a roda.",
+                "When I pick up my cavaquinho, I want to tune up, start a metronome and check a chord without missing a beat. I built PocketJam to keep all three within reach. And when I’m practicing solo, I can always bring in the samba circle.",
+              )}
             </p>
-            <small>{t("O áudio é processado só neste aparelho.")}</small>
-          </dialog>
-        </>
-      )}
-      {storageError && (
-        <button
-          role="alert"
-          className="storage-warning"
-          onClick={() => warn(false)}
-        >
-          {en
-            ? "Preferences not saved. Check browser storage."
-            : "Preferências não salvas. Confira o armazenamento do navegador."}{" "}
-          ×
-        </button>
-      )}
-      <nav className="tools" aria-label={t("Ferramentas")}>
-        <button aria-pressed={tool === 0} onClick={() => switchTool(0)}>
-          <Guitar size={17} />
-          {t("Afinador")}
-        </button>
-        <button
-          aria-pressed={metro}
-          onClick={() => {
-            stop();
-            switchTool(1);
-          }}
-        >
-          <Timer size={17} />
-          {t("Metrônomo")}
-        </button>
-        <button
-          aria-pressed={tool === 2}
-          onClick={() => {
-            stop();
-            switchTool(2);
-          }}
-        >
-          <BookOpen size={17} />
-          {en ? "Chords" : "Acordes"}
-        </button>
-        <button
-          aria-pressed={tool === 3}
-          onClick={() => {
-            stop();
-            switchTool(3);
-          }}
-        >
-          <ListMusic size={17} />
-          {en ? "Songbook" : "Repertório"}
-        </button>
-        <button
-          aria-pressed={tool === 4}
-          onClick={() => {
-            stop();
-            switchTool(4);
-          }}
-        >
-          <Drum size={17} />
-          {en ? "Backing" : "Bases"}
-        </button>
-      </nav>
-    </main>
+            <a className="launch" href="/app">
+              {open}
+              <ArrowRight />
+            </a>
+          </div>
+        </section>
+        <div className="credits">
+          <span>
+            <WifiOff />
+            {t("Funciona offline", "Works offline")}
+          </span>
+          <span>
+            <ShieldCheck />
+            {t("Áudio processado no aparelho", "On-device audio")}
+          </span>
+        </div>
+      </div>
+    </div>
   );
 }

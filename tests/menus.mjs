@@ -14,7 +14,9 @@ for (const engine of [chromium, webkit]) {
     await p.addInitScript(() =>
       Object.defineProperty(navigator, "mediaDevices", { value: undefined }),
     );
-    await p.goto(process.env.URL || "http://localhost:3000");
+    await p.goto(
+      new URL("/app", process.env.URL || "http://localhost:3000").href,
+    );
     const tap = (name) =>
       p.getByRole("button", { name, exact: true }).first().tap();
     async function shot(n) {

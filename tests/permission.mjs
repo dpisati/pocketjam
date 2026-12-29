@@ -27,7 +27,9 @@ try {
       return stream;
     };
   });
-  await p.goto(process.env.URL || "http://localhost:3000");
+  await p.goto(
+    new URL("/app", process.env.URL || "http://localhost:3000").href,
+  );
   await p.waitForFunction(() => window.release !== undefined);
   await p.locator(".tools button").nth(3).tap();
   await p.evaluate(() => window.release());

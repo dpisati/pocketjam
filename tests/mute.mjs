@@ -20,7 +20,9 @@ for (const engine of [chromium, webkit]) {
         start.call(this, t);
       };
     });
-    await p.goto(process.env.URL || "http://localhost:3000");
+    await p.goto(
+      new URL("/app", process.env.URL || "http://localhost:3000").href,
+    );
     const tap = (name) =>
       p.getByRole("button", { name, exact: true }).first().tap();
     await tap("Metrônomo");

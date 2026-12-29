@@ -4,7 +4,7 @@ Afinador de cavaquinho e violão com metrônomo em Next.js, Tailwind CSS e shadc
 
 ## Desenvolvimento
 
-Use Node 22 ou superior e execute `npm ci` e `npm run dev`. Abra http://localhost:3000. Para usar o microfone em outro aparelho, sirva por HTTPS.
+Use Node 22 ou superior e execute `npm ci` e `npm run dev`. Abra http://localhost:3000 para a apresentação e http://localhost:3000/app para o app. Para usar o microfone em outro aparelho, sirva por HTTPS.
 
 ## Verificação
 

@@ -1,6 +1,6 @@
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
-const url = process.env.URL || "http://localhost:3000";
+const url = new URL("/app", process.env.URL || "http://localhost:3000").href;
 for (const engine of [chromium, webkit]) {
   const b = await engine.launch(
     engine === chromium ? { channel: "chrome" } : {},
