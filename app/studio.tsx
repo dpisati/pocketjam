@@ -16,6 +16,7 @@ import { AudioLines, Mic, CircleHelp, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { instruments } from "@/lib/tuning.mjs";
 import Headstock from "./headstock";
+import { Confirmation } from "./confirmation";
 import { useTuner } from "./use-tuner";
 export default function Page() {
   const [light, theme] = useState(false);
@@ -67,11 +68,13 @@ export default function Page() {
   const t = translator(en);
   const format = (n: number) => n.toFixed(1).replace(".", en ? "." : ",");
   const [tool, switchTool] = useState(0);
+  const tolerance = precision || [5, 5, 4, 2][skill];
   const metro = tool === 1;
   const {
     manual,
     select,
     trace,
+    confirmation,
 
     reading: r,
     status,
@@ -80,7 +83,7 @@ export default function Page() {
     stop,
     instrument,
     changeInstrument,
-  } = useTuner(tool === 0);
+  } = useTuner(tool === 0, tolerance);
 
   function savePref(k: string, v: string) {
     try {
@@ -100,7 +103,7 @@ export default function Page() {
   }
   const { notes, names, labels } = instruments[instrument];
   const dialog = useRef<HTMLDialogElement>(null);
-  const tolerance = precision || [5, 5, 4, 2][skill];
+
   const active =
       manual === -1 || r?.index === -1 ? null : (manual ?? r?.index ?? null),
     c = r?.cents ?? 0,
@@ -286,8 +289,7 @@ export default function Page() {
                       x2="0"
                       y2="0"
                     >
-                      <stop stopColor="white" stopOpacity=".09" />
-                      <stop offset=".7" stopColor="white" stopOpacity=".82" />
+                      <stop stopColor="white" stopOpacity=".15" />
                       <stop offset="1" stopColor="white" />
                     </linearGradient>
                     <mask
@@ -326,6 +328,7 @@ export default function Page() {
                   }}
                 >
                   {!r ? <AudioLines size={24} /> : noteName(r.hz)}
+                  {r && confirmation && <Confirmation burst={confirmation === "new"} />}
                 </div>
               </div>
               <div className="numbers">

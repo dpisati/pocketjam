@@ -36,23 +36,34 @@ for (const engine of [chromium, webkit]) {
       if (process.env.TRACE && engine === chromium)
         await find(locator).screenshot({ path: "/tmp/pj-" + name + ".png" });
     };
+    const waves = () =>
+      page.locator(".backlines path, .soundscape path").evaluateAll((paths) =>
+        paths.map((p) => getComputedStyle(p).transform)
+      );
+    const initialWaves = await waves();
     const start = await reading(),
       before = await path();
     await shot(".phone", "phoneA");
     await page.waitForTimeout(1810);
     await shot(".phone", "phoneB");
+    assert.ok((await waves()).every((m, i) => m !== initialWaves[i]));
     assert.notEqual(start, await reading());
     assert.notEqual(before, await path());
     await find(".demo-control").tap();
     await page.waitForTimeout(110);
+    const pausedWaves = await waves();
     const stopped = await path();
     await page.waitForTimeout(350);
+    assert.deepEqual(await waves(), pausedWaves);
     assert.equal(stopped, await path());
     await find(".demo-control").tap();
     await page.waitForTimeout(230);
     assert.notEqual(stopped, await path());
     await page.emulateMedia({ reducedMotion: "reduce" });
     await find(".demo-control").waitFor({ state: "detached" });
+    assert.ok((await waves()).every((m) => m === "none"));
+    const stamp = await find(".confirmation circle").boundingBox();
+    assert.ok(stamp && stamp.width > 6 && stamp.width < 28);
     const still = await path();
     await page.waitForTimeout(220);
     assert.equal(still, await path());

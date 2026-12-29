@@ -42,7 +42,12 @@ function curve(history: Sample[], now: number): Trail {
   // Keep the SVG endpoint and the pin on exactly the same frame.
   return { x, path: commands.join(" ") + " L" + x + " 0", changes };
 }
-export function useTuner(enabled: boolean) {
+export function useTuner(enabled: boolean, tolerance: number) {
+  const limit = useRef(tolerance);
+  useEffect(() => { limit.current = tolerance; }, [tolerance]);
+  const [confirmation, confirm] = useState<"new" | "held" | null>(null);
+  const gate = useRef({ index: -1, since: 0, outside: 0, locked: false, visible: false });
+
   const busy = useRef(false),
     samples = useRef<Sample[]>([]);
   const [trace, draw] = useState<Trail>(idle);
@@ -50,6 +55,8 @@ export function useTuner(enabled: boolean) {
   const latest = useRef<Reading | null>(null),
     smooth = useRef<Reading | null>(null);
   function clearTrace() {
+    gate.current = { index: -1, since: 0, outside: 0, locked: false, visible: false };
+    confirm(null);
     samples.current = [];
     latest.current = null;
     smooth.current = null;
@@ -232,6 +239,31 @@ export function useTuner(enabled: boolean) {
         const history = samples.current;
         const next = latest.current;
         const age = now - lastSignal;
+        // Only fresh pitch readings can confirm a note. Rest never rearms a hit.
+        const g = gate.current;
+        if (next && valid && age < 90 && next.index >= 0 && target.current !== -1) {
+          if (g.index !== next.index) {
+            Object.assign(g, { index: next.index, since: 0, outside: 0, locked: false, visible: false });
+            confirm(null);
+          }
+          const error = Math.abs(next.cents);
+          if (error <= limit.current) {
+            g.outside = 0;
+            g.since ||= now;
+            if (!g.visible && now - g.since >= 280) {
+              confirm(g.locked ? "held" : "new");
+              g.visible = g.locked = true;
+            }
+          } else {
+            g.since = 0;
+            g.outside = error >= limit.current + 3 ? g.outside || now : 0;
+            if (g.outside && now - g.outside >= 180) g.locked = false;
+            if (g.visible) { confirm(null); g.visible = false; }
+          }
+        } else {
+          g.since = g.outside = 0;
+          if (g.visible) { confirm(null); g.visible = false; }
+        }
         if (next && valid && age < 90) {
           const prev = smooth.current ?? next;
           const alpha = 1 - Math.exp(-Math.min(dt, 38) / 54);
@@ -278,6 +310,7 @@ export function useTuner(enabled: boolean) {
     }
   }
   return {
+    confirmation,
     trace,
 
     status,

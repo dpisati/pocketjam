@@ -1,3 +1,4 @@
+import { Confirmation } from "./confirmation";
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 
@@ -38,6 +39,7 @@ export default function Demo({ en }: { en: boolean }) {
   const [paused, pause] = useState(false),
     [reduced, reduce] = useState(true);
   const time = useRef(0);
+  const [confirmed, setConfirmed] = useState(false);
   useEffect(() => {
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => reduce(media.matches);
@@ -54,6 +56,8 @@ export default function Demo({ en }: { en: boolean }) {
     function render(t: number) {
       const c = cents(t),
         ok = Math.abs(c) <= 5;
+      // The final approach stays within ±5 cents from about 4.4 s.
+      setConfirmed(ok && t >= 4.75);
       const x = position(t);
       marker.setAttribute("transform", "translate(" + x.toFixed(2) + " 160.5)");
       const points = [];
@@ -146,6 +150,7 @@ export default function Demo({ en }: { en: boolean }) {
           <text y="7" fill="white" fontSize="19" fontWeight="800">
             G4
           </text>
+          {confirmed && <Confirmation demo burst={!reduced} />}
         </g>
         <rect x="61" y="369" width="268" height="25" rx="12" fill="#101418" />
         <text

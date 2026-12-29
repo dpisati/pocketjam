@@ -516,3 +516,31 @@ main .rail:has(.trace[data-rest="true"]) .pin {
   color: var(--muted);
   --tint: var(--muted);
 }
+
+.pin .confirmation {
+  width: 26px;
+  height: 26px;
+  overflow: visible;
+  pointer-events: none;
+  position: absolute;
+  left: 82%;
+  top: calc(50% - 13px);
+}
+.confirmation rect { opacity: 0; }
+@keyframes confirmNote {
+  0% { transform: scale(.4); opacity: 0; }
+  64% { transform: scale(1.18); }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes confetti {
+  0% { opacity: 0; }
+  16%, 48% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(var(--reach)) rotate(26deg); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .confirmation[data-burst="true"] .stamp { animation: confirmNote .32s ease-out both; }
+  .confirmation[data-burst="true"] rect { animation: confetti .62s ease-out both; }
+  .screen:has([data-paused="true"]) .confirmation :is(.stamp,rect) {
+    animation-play-state: paused;
+  }
+}

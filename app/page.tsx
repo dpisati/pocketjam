@@ -179,6 +179,18 @@ export default function Landing() {
           </a>
         </div>
         <div className="showcase">
+          <svg className="backlines" viewBox="0 0 1100 600" aria-hidden="true">
+            {Array.from({ length: 9 }, (_, i) => (
+              <path
+                key={i}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.1"
+                d={`M-80 ${330 + i * 18} C130 ${95 - i * 15} 340 ${670 + i * 12} 585 ${325 + i * 6} S925 ${90 + i * 16} 1200 315`}
+                style={{ animationDelay: `-${i * 0.56}s` }}
+              />
+            ))}
+          </svg>
           <div className="intro">
             <div className="kicker">
               <i />
@@ -218,6 +230,7 @@ export default function Landing() {
                   fill="none"
                   stroke="currentColor"
                   strokeWidth=".9"
+                  style={{ animationDelay: `-${i * 0.23}s` }}
                   d={`M-20 ${180 + i * 3} C110 ${-160 + i * 25} 148 ${600 - i * 11} 300 205 S490 ${-80 + i * 25} 620 ${210 - i * 4}`}
                 />
               ))}
