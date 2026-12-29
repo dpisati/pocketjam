@@ -22,7 +22,7 @@ A biblioteca calcula posições para 12 tônicas e 20 tipos de acorde. O teste r
 
 Os cinco quadradinhos CAGED seguem a referência fornecida pelo usuário. As demais sequências são exercícios harmônicos transpostos para cada tom, sem melodia ou duração. Referências didáticas incluem [Ilha, UFSC](https://periodicos.ufsc.br/index.php/ilha/article/download/2175-8034.2011v13n1-2p225/23942#page=21) e [Primeiros Acordes](https://primeirosacordes.com.br/cavaquinho-intermediario/aprenda-a-dar-um-upgrade-no-cavaquinho-apenas-usando-o-quadradinho-de-c).
 
-Em Configurações, escolha português ou inglês. A escolha fica salva neste navegador.
+O primeiro acesso usa inglês. Em Configurações, escolha português ou inglês. A escolha fica salva neste navegador.
 
 ## Perfil
 

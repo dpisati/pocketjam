@@ -27,7 +27,7 @@ export default function Page() {
       ?.setAttribute("content", light ? "#f6faf9" : "#101418");
   }, [light]);
   const [skill, setSkill] = useState(0);
-  const [en, setEn] = useState(false);
+  const [en, setEn] = useState(true);
   const [storageError, warn] = useState(false);
   const prefs = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -49,7 +49,7 @@ export default function Page() {
       )
         select(+chosen);
 
-      setEn(localStorage.getItem("pocketjam.language") === "en");
+      setEn(localStorage.getItem("pocketjam.language") !== "pt");
     } catch {
       warn(true);
     }

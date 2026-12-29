@@ -14,6 +14,10 @@ for (const engine of [chromium, webkit]) {
     await p.addInitScript(() =>
       Object.defineProperty(navigator, "mediaDevices", { value: undefined }),
     );
+    await p.addInitScript(() => {
+      if (!localStorage.getItem("pocketjam.language"))
+        localStorage.setItem("pocketjam.language", "pt");
+    });
     await p.goto(
       new URL("/app", process.env.URL || "http://localhost:3000").href,
     );
@@ -54,7 +58,10 @@ for (const engine of [chromium, webkit]) {
     await tap("Sequência");
     await shot("sequence");
     await p
-      .getByRole("menuitemradio", { name: "Quadradinho de Ré", exact: true })
+      .getByRole("menuitemradio", {
+        name: "Quadradinho de D (Ré)",
+        exact: true,
+      })
       .tap();
     assert.deepEqual(await p.locator(".shape b").allInnerTexts(), [
       "D",
@@ -64,7 +71,10 @@ for (const engine of [chromium, webkit]) {
     ]);
     await tap("Sequência");
     await p
-      .getByRole("menuitemradio", { name: "Quadradinho de Sol", exact: true })
+      .getByRole("menuitemradio", {
+        name: "Quadradinho de G (Sol)",
+        exact: true,
+      })
       .tap();
     assert.deepEqual(await p.locator(".shape b").allInnerTexts(), [
       "G",

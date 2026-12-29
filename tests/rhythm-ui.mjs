@@ -7,6 +7,10 @@ for (const engine of [chromium, webkit]) {
   try {
     const p = await b.newPage({ isMobile: true, hasTouch: true });
     p.setDefaultTimeout(4000);
+    await p.addInitScript(() => {
+      if (!localStorage.getItem("pocketjam.language"))
+        localStorage.setItem("pocketjam.language", "pt");
+    });
     await p.goto(
       new URL("/app", process.env.URL || "http://localhost:3000").href,
     );

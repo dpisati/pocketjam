@@ -233,7 +233,7 @@ main .tools button {
   .library:has(.loopcards) .filters .choice,
   .library:has(.loopcards) .filters {
     min-height: 36px;
-    height: 36px;
+    height: auto;
   }
   .library .results article .loopcards .shape svg {
     max-width: min(100%, 16.6dvh);
@@ -302,9 +302,6 @@ main .single .loopcards .shape em {
   left: 6px;
 }
 @media (max-height: 720px) {
-  main .single .loopcards .shape span {
-    display: none;
-  }
   main .library.single {
     gap: 3px;
   }
@@ -370,5 +367,64 @@ main .single .loopcards .shape em {
   }
   main .single .loopcards .shape svg {
     max-height: 185px;
+  }
+}
+
+main .library .shape span {
+  display: block;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  flex-shrink: 0;
+  max-width: 100%;
+}
+main .library .filters button.choice {
+  height: auto;
+  max-height: none;
+  flex-shrink: 0;
+  padding: 6px 8px;
+  gap: 3px;
+}
+main .library .filters button.choice span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.22;
+  font-size: 13px;
+  overflow: visible;
+}
+main .library.single .filters .sequence {
+  flex: 1.8;
+}
+main .library.single .filters {
+  flex-shrink: 0;
+}
+main .library dialog h2 {
+  min-width: 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+main .library dialog h2 + button {
+  flex: none;
+}
+.choice-list[data-slot]:has(.difficulty) {
+  width: min(362px, calc(100vw - 26px));
+}
+.choice-list [role="menuitemradio"] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+@media (orientation: landscape) and (min-width: 500px) and (max-height: 640px) {
+  main .library.single .filters .sequence {
+    flex: auto;
+  }
+  main .library .filters button.choice span {
+    font-size: 12px;
+  }
+  main .library.single .loopcards .shape span {
+    font-size: clamp(11px, 1.6vw, 13px);
+  }
+  main .library.single .loopcards .shape {
+    padding-block: 3px;
   }
 }

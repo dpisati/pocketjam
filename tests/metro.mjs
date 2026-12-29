@@ -24,6 +24,10 @@ for (const engine of [chromium, webkit]) {
         start.call(this, time);
       };
     });
+    await p.addInitScript(() => {
+      if (!localStorage.getItem("pocketjam.language"))
+        localStorage.setItem("pocketjam.language", "pt");
+    });
     await p.goto(url);
     const tap = (n) =>
       p.getByRole("button", { name: n, exact: true }).first().tap();

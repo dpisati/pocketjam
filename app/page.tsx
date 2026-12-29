@@ -44,7 +44,7 @@ const tools = [
 ] as const;
 type Install = Event & { prompt: () => Promise<void> };
 export default function Landing() {
-  const [en, set] = useState(false),
+  const [en, set] = useState(true),
     [tab, choose] = useState(0),
     [install, offer] = useState<Install>();
   const t = (pt: string, english: string) => (en ? english : pt);
@@ -57,7 +57,7 @@ export default function Landing() {
       return;
     }
     try {
-      set(localStorage.getItem("pocketjam.language") === "en");
+      set(localStorage.getItem("pocketjam.language") !== "pt");
     } catch {}
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator)
       navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -74,7 +74,7 @@ export default function Landing() {
   useEffect(() => {
     function sync() {
       try {
-        set(localStorage.getItem("pocketjam.language") === "en");
+        set(localStorage.getItem("pocketjam.language") !== "pt");
       } catch {}
     }
     window.addEventListener("pageshow", sync);
@@ -419,6 +419,32 @@ export default function Landing() {
                 "When I pick up my cavaquinho, I want to tune up, start a metronome and check a chord without missing a beat. I built PocketJam to keep all three within reach.",
               )}
             </p>
+            <div className="author-links">
+              <a
+                href="https://www.pisati.dev/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={t(
+                  "Portfólio de Daniel Pisati (nova aba)",
+                  "Daniel Pisati’s portfolio (new tab)",
+                )}
+              >
+                {t("Portfólio", "Portfolio")}
+                <ArrowUpRight aria-hidden />
+              </a>
+              <a
+                href="https://github.com/dpisati"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={t(
+                  "GitHub de Daniel Pisati (nova aba)",
+                  "Daniel Pisati’s GitHub (new tab)",
+                )}
+              >
+                GitHub
+                <ArrowUpRight aria-hidden />
+              </a>
+            </div>
             <a className="launch" href="/app">
               {open}
               <ArrowRight />

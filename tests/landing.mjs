@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 for (const engine of [chromium, webkit]) {
   const b = await engine.launchPersistentContext("", {
     ...(engine === chromium ? { channel: "chrome" } : {}),
+    locale: "pt-BR",
     viewport: { width: 320, height: 568 },
     hasTouch: true,
     isMobile: true,
@@ -16,9 +17,28 @@ for (const engine of [chromium, webkit]) {
     const origin = process.env.URL || "http://localhost:3100";
     await p.goto(origin);
     await p.locator(".device").waitFor();
+    await p.locator(".lang-pair button[lang=en][aria-pressed=true]").waitFor();
+    assert.equal(await p.locator("html").getAttribute("lang"), "en");
+    assert.equal(await p.locator(".device").getAttribute("src"), "/en0.webp");
+    assert.equal(
+      await p.evaluate(() => localStorage.getItem("pocketjam.language")),
+      null,
+    );
+    await p.locator(".lang-pair button[lang=pt-BR]").tap();
+    await p.reload();
+    await p
+      .locator(".lang-pair button[lang=pt-BR][aria-pressed=true]")
+      .waitFor();
+    const links = p.locator("#story .author-links a");
+    assert.deepEqual(await links.allTextContents(), ["Portfólio", "GitHub"]);
+    assert.deepEqual(await links.evaluateAll((els) => els.map((a) => a.href)), [
+      "https://www.pisati.dev/",
+      "https://github.com/dpisati",
+    ]);
     const manifest = await (
       await p.request.get(new URL("/manifest.webmanifest", origin).href)
     ).json();
+    assert.equal(manifest.lang, "en");
     assert.equal(manifest.start_url, "/app");
     assert.ok(manifest.icons.some((i) => i.purpose === "maskable"));
     assert.equal(
@@ -92,6 +112,7 @@ for (const engine of [chromium, webkit]) {
       assert.ok(b.x - a.right >= 16 || b.y - a.bottom >= 16);
     }
     await p.setViewportSize({ width: 390, height: 844 });
+    assert.deepEqual(await links.allTextContents(), ["Portfolio", "GitHub"]);
     await p.getByText("In tune?", { exact: false }).first().waitFor();
     await p.locator(".actions a:last-child").tap();
     await p.waitForURL(/#install$/);
@@ -103,7 +124,7 @@ for (const engine of [chromium, webkit]) {
       assert.deepEqual(report.installabilityErrors, []);
       await p.context().setOffline(true);
     }
-    await p.locator("#story a").tap();
+    await p.locator("#story a.launch").tap();
     await p.locator(".tools").waitFor();
     assert.equal(await p.locator(".tools button").count(), 4);
     await p.getByText("Tuner", { exact: true }).first().waitFor();

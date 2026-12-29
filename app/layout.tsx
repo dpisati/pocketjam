@@ -5,31 +5,31 @@ import "./landscape.css";
 import "./theme.css";
 export const metadata = {
   metadataBase: new URL("https://music.pisati.dev"),
-  title: "PocketJam | Afinador, metrônomo e acordes de cavaquinho",
+  title: "PocketJam | Tuner, metronome and cavaquinho chords",
   description:
-    "Afine cavaquinho e violão, use o metrônomo e consulte acordes offline. Encontre bases de samba no YouTube.",
+    "Tune your cavaquinho or guitar, use a metronome and look up chords offline. Find samba backing tracks on YouTube.",
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     url: "https://music.pisati.dev/",
     siteName: "PocketJam",
-    locale: "pt_BR",
-    title: "PocketJam • Afinou? Bora tocar.",
+    locale: "en_US",
+    title: "PocketJam • In tune? Let’s play.",
     description:
-      "Afinador, metrônomo, acordes e links para bases de samba no YouTube.",
+      "Tuner, metronome, chord diagrams and links to samba backing tracks on YouTube.",
     images: [
       {
         url: "/share.png",
         width: 1200,
         height: 630,
-        alt: "PocketJam • Afinador de cavaquinho",
+        alt: "PocketJam • Cavaquinho tuner",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
     title: "PocketJam",
-    description: "Quatro ferramentas para praticar música no celular.",
+    description: "Four music practice tools for your phone.",
     images: ["/share.png"],
   },
   manifest: "/manifest.webmanifest",
@@ -45,7 +45,7 @@ export const metadata = {
 export const viewport = { themeColor: "#101418", viewportFit: "cover" };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="en">
       <body>{children}</body>
     </html>
   );

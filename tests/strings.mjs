@@ -53,6 +53,10 @@ await Promise.all(
           },
         });
       });
+      await p.addInitScript(() => {
+        if (!localStorage.getItem("pocketjam.language"))
+          localStorage.setItem("pocketjam.language", "pt");
+      });
       await p.goto(
         new URL("/app", process.env.URL || "http://localhost:3100").href,
       );

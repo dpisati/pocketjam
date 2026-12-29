@@ -1,7 +1,7 @@
 {
   "name": "PocketJam",
   "short_name": "PocketJam",
-  "lang": "pt-BR",
+  "lang": "en",
   "start_url": "/app",
   "display": "standalone",
   "background_color": "#101418",
@@ -30,5 +30,5 @@
     "music",
     "education"
   ],
-  "description": "Afinador, metrônomo, acordes e links para bases de samba no YouTube."
+  "description": "Tuner, metronome, chord diagrams and links to samba backing tracks on YouTube."
 }

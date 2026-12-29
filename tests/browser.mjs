@@ -39,6 +39,10 @@ for (const engine of [chromium, webkit]) {
       )
         external.push(req.url());
     });
+    await p.addInitScript(() => {
+      if (!localStorage.getItem("pocketjam.language"))
+        localStorage.setItem("pocketjam.language", "pt");
+    });
     await p.goto(url);
     for (const [width, height] of [
       [320, 568],

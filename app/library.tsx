@@ -218,6 +218,23 @@ export default function Library({ en }: { en: boolean }) {
   }));
   const rows = available.sort((a, b) => a.grade - b.grade || a.score - b.score);
   const row = rows.find((v) => v.pt === picked[collection]) ?? rows[0];
+  function sequenceTitle(r: typeof row) {
+    const c = r.items[0];
+    const full = en ? c.en : c.pt;
+    if (
+      method ||
+      (collection === "easy" && r.pt.startsWith("Quadradinho de "))
+    ) {
+      return en
+        ? c.symbol + " · " + full + " turnaround"
+        : "Quadradinho de " +
+            c.symbol +
+            " (" +
+            full.replace(/ maior$/, "") +
+            ")";
+    }
+    return c.symbol + " · " + full + " — " + (en ? r.en : r.pt);
+  }
   const tip =
     row && "tip" in row ? String(en && "hint" in row ? row.hint : row.tip) : "";
   const featured = items.filter((c) => first.includes(c.symbol));
@@ -322,7 +339,7 @@ export default function Library({ en }: { en: boolean }) {
             value={row.pt}
             options={rows.map((r) => [
               r.pt,
-              en ? r.en : r.pt,
+              sequenceTitle(r),
               levels[r.grade][+en],
             ])}
             onChange={(v) => {
@@ -347,12 +364,11 @@ export default function Library({ en }: { en: boolean }) {
                 : []),
               ...roots.map((n, i): [string, string] => [
                 String(i),
-                n +
-                  (en
-                    ? n.length > 1
-                      ? " / " + aliases[i]
-                      : ""
-                    : " · " + solfege[i]),
+                en
+                  ? n.length > 1
+                    ? n + " · " + n.replace("#", " sharp").replace("b", " flat")
+                    : n
+                  : n + " · " + solfege[i],
               ]),
             ]}
             onChange={(v) => {
@@ -371,7 +387,16 @@ export default function Library({ en }: { en: boolean }) {
               ["*", en ? "All types" : "Todas as famílias"],
               ...families.map(([suffix, pt, name]): [string, string] => [
                 suffix,
-                en ? name : pt,
+                root >= 0
+                  ? roots[root] +
+                    suffix +
+                    " · " +
+                    (en
+                      ? roots[root].replace("#", " sharp").replace("b", " flat")
+                      : solfege[root]) +
+                    " " +
+                    (en ? name : pt)
+                  : (suffix ? suffix + " · " : "") + (en ? name : pt),
               ]),
             ]}
             onChange={(v) => {
@@ -435,7 +460,13 @@ export default function Library({ en }: { en: boolean }) {
       </div>
       <dialog ref={tips}>
         <div className="flex items-center justify-between">
-          <h2>{en ? "Changing chords" : "Troca de acordes"}</h2>
+          <h2>
+            {row
+              ? sequenceTitle(row)
+              : en
+                ? "Changing chords"
+                : "Troca de acordes"}
+          </h2>
           <button
             aria-label={en ? "Close" : "Fechar"}
             onClick={() => tips.current?.close()}
@@ -447,7 +478,9 @@ export default function Library({ en }: { en: boolean }) {
       </dialog>
       <dialog ref={dialog}>
         <div className="flex justify-between items-center">
-          <h2>{selected.symbol}</h2>
+          <h2>
+            {selected.symbol} · {en ? selected.en : selected.pt}
+          </h2>
           <button
             aria-label={en ? "Close" : "Fechar"}
             onClick={() => dialog.current?.close()}
@@ -455,7 +488,7 @@ export default function Library({ en }: { en: boolean }) {
             <X />
           </button>
         </div>
-        <b>{en ? selected.en : selected.pt}</b>
+
         <Diagram c={selected} en={en} />
         <strong>
           {selected.frets

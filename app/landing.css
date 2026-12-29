@@ -496,3 +496,23 @@
     gap: 16px;
   }
 }
+
+.promo .author-links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+.promo .author-links a {
+  color: var(--a);
+  border: 1px solid #42605b;
+  border-radius: 24px;
+  padding: 0 16px;
+  min-height: 44px;
+}
+.promo .author-links a:hover,
+.promo .author-links a:focus-visible {
+  background: #19362f;
+  border-color: var(--a);
+}

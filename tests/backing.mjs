@@ -19,6 +19,10 @@ for (const engine of [chromium, webkit]) {
       if (r.url().startsWith("http") && new URL(r.url()).origin !== url.origin)
         requests.push(r.url());
     });
+    await p.addInitScript(() => {
+      if (!localStorage.getItem("pocketjam.language"))
+        localStorage.setItem("pocketjam.language", "pt");
+    });
     await p.goto(url.href);
     for (const en of [false, true]) {
       if (en) {

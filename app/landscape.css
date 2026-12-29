@@ -220,9 +220,7 @@ dialog {
   main .library .shape b {
     font-size: 18px;
   }
-  main .library .loopcards .shape span {
-    display: none;
-  }
+
   main .library .shape em {
     width: 19px;
     height: 19px;

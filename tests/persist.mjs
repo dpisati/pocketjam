@@ -2,12 +2,14 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const b = await chromium.launch({ channel: "chrome" });
 try {
-  const p = await b.newPage();
+  const p = await b.newPage({ locale: "pt-BR" });
   const url = new URL("/app", process.env.URL || "http://localhost:3000");
   await p.addInitScript(() =>
     Object.defineProperty(navigator, "mediaDevices", { value: undefined }),
   );
   await p.goto(url.href);
+  await p.getByRole("button", { name: "Tuner", exact: true }).waitFor();
+  assert.equal(await p.locator("html").getAttribute("lang"), "en");
   const data = {
     "pocketjam.songs.v1": '[{"title":"Teste"}]',
     "pocketjam.chartDraft": "rascunho",
