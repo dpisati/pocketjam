@@ -26,7 +26,7 @@ Em Configurações, escolha português ou inglês. A escolha fica salva neste na
 
 ## Perfil e repertório
 
-Configurações reúne idioma, nível, tema e tolerância. A opção Mostrar todos ignora temporariamente o filtro de dificuldade. A seleção do modo de leitura e a tolerância escolhida manualmente prevalecem sobre o perfil.
+Configurações reúne idioma, nível, tema e tolerância. O catálogo inteiro fica disponível em qualquer nível. A seleção do modo de leitura e a tolerância escolhida manualmente prevalecem sobre o perfil.
 
 O repertório traz somente metadados. Foram consultadas as listas Top Songs da Apple Music de [Zeca Pagodinho](https://music.apple.com/us/artist/zeca-pagodinho/2722877), [Martinho da Vila](https://music.apple.com/us/artist/martinho-da-vila/3735794), [Seu Jorge](https://music.apple.com/us/artist/seu-jorge/25510927), [Mart’nália](https://music.apple.com/us/artist/martn%C3%A1lia/206028985), [Fundo de Quintal](https://music.apple.com/us/artist/fundo-de-quintal/253079488) e [Cartola](https://music.apple.com/us/artist/cartola/26496483).
 
@@ -47,4 +47,4 @@ As gravações usadas foram disponibilizadas sob [CC0 1.0](https://creativecommo
 - MeanRaccoon no Freesound — [pandeiro A](https://freesound.org/people/MeanRaccoon/sounds/844751/) e [tamborim A1](https://freesound.org/people/MeanRaccoon/sounds/844752/), seis ataques de cada coleção.
 - [Versilian Community Sample Library](https://github.com/sgossner/VCSL) da Versilian Studios — Triangle1 (HitM v1 e Hit v2), LShaker (Shake1D e Shake1U) para ganzá, Guiro (Fast e Med) para reco-reco, BDrumNew (v3 e v5) e Conga (HitFM e HitN v2) com ressonância sintetizada para surdo e tantã, respectivamente.
 
-A aba YouTube traz links externos e metadados públicos conferidos no oEmbed. Os BPMs são os declarados nos títulos. O player oficial youtube-nocookie só é carregado sob comando para um link que o usuário declara estar autorizado a incorporar. Requer internet. O app armazena apenas nome e identificador no aparelho e não armazena vídeos nem áudio externo.
+A aba YouTube traz links externos e metadados públicos conferidos no oEmbed. Os BPMs são os declarados nos títulos. O player oficial usa youtube-nocookie por padrão, permite optar pelo player padrão com sessão quando disponível e só é carregado sob comando para um link que o usuário declara estar autorizado a incorporar. Requer internet. O app armazena apenas nome e identificador no aparelho e não armazena vídeos nem áudio externo.

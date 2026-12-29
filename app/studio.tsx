@@ -175,21 +175,9 @@ export default function Page() {
           />
         </div>
         <p>
-          {
-            (en
-              ? [
-                  "Guided tuning, rhythm tips and simplified charts.",
-                  "Target frequencies, tempo shortcuts and original charts.",
-                  "Tighter tuning, beat intervals and chord counts.",
-                  "Fine tuning, subdivision timing and chart diagnostics.",
-                ]
-              : [
-                  "Afinação guiada, dicas de ritmo e cifras simplificadas.",
-                  "Frequência alvo, atalhos de BPM e cifras originais.",
-                  "Afinação mais precisa, duração do tempo e contagem de acordes.",
-                  "Ajuste fino, duração das subdivisões e detalhes da cifra.",
-                ])[skill]
-          }
+          {en
+            ? "Your level suggests tips and defaults. All tools and chords are available."
+            : "Seu nível orienta dicas e ajustes iniciais. Todas as ferramentas e acordes estão disponíveis."}
         </p>
         <Pair
           label={en ? "Theme" : "Tema"}
@@ -233,12 +221,12 @@ export default function Page() {
       ) : tool === 3 ? (
         <Songs skill={skill} en={en} />
       ) : tool === 2 ? (
-        <Library skill={skill} en={en} />
+        <Library en={en} />
       ) : metro ? (
-        <Metro skill={skill} en={en} />
+        <Metro en={en} />
       ) : (
         <>
-          <div className="gridface">
+          <div className="gridface" data-mic={status}>
             <section className="top flex items-center justify-between">
               <Choice
                 className="instrument-picker"
@@ -279,7 +267,7 @@ export default function Page() {
                     d={trace}
                     fill="none"
                     stroke="var(--mint)"
-                    strokeWidth="3.5"
+                    strokeWidth="4"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     vectorEffect="non-scaling-stroke"
@@ -350,31 +338,14 @@ export default function Page() {
               </button>
             ))}
           </section>
-          <footer>
-            {!error && on && (
-              <small className="tune-tip">
-                {!skill
-                  ? en
-                    ? "Mute the other strings"
-                    : "Abafe as outras cordas"
-                  : (active === null
-                      ? labels.join(" · ")
-                      : format(notes[active]) + " Hz") +
-                    (skill > 1 ? " · ±" + tolerance + " cents" : "")}
-              </small>
-            )}
-            {error ? (
+          {error && (
+            <footer>
               <Button className="retry" onClick={start}>
                 <Mic />
                 {t("Tentar novamente")}
               </Button>
-            ) : (
-              <small className="listening">
-                <Mic size={15} color={on ? "var(--mint)" : "currentColor"} />
-                {on ? t("Ouvindo") : t("Aguardando")}
-              </small>
-            )}
-          </footer>
+            </footer>
+          )}
           <dialog ref={dialog}>
             <div className="flex items-center justify-between">
               <h2>{t("Como afinar")}</h2>
@@ -385,11 +356,7 @@ export default function Page() {
                 <X />
               </button>
             </div>
-            <p>
-              {t(
-                "Permita o microfone e toque uma corda solta por vez. Abafe as outras cordas.",
-              )}
-            </p>
+            <p>{t("Permita o microfone e toque uma corda solta por vez.")}</p>
             <p>
               {t(
                 "A linha central é o alvo. O traçado mostra os últimos 3,2 segundos, com a leitura mais recente no topo. O modo automático escolhe a nota mais próxima. Se a corda estiver muito desafinada, toque na nota ao lado da tarraxa para fixá-la.",

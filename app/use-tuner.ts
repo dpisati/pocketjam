@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { pitch, measure } from "@/lib/pitch.mjs";
 import { instruments } from "@/lib/tuning.mjs";
-export const xForCents = (c: number) =>
-  50 + Math.max(-50, Math.min(50, c)) * 0.81;
+export const xForCents = (c: number) => 50 + (41 * c) / (32 + Math.abs(c));
 type Sample = {
   at: number;
   index: number;
@@ -145,7 +144,13 @@ export function useTuner(enabled: boolean) {
         analyser.getFloatTimeDomainData(data);
         const hz = pitch(data, audio.sampleRate);
         valid = false;
-        if (!hz) return;
+        if (!hz) {
+          if (performance.now() - lastSignal > 180) {
+            candidate = -1;
+            repeats = 0;
+          }
+          return;
+        }
         const notes = instruments[tuning.current].notes;
         let next = measure(
           hz,
@@ -155,8 +160,15 @@ export function useTuner(enabled: boolean) {
         if (
           target.current === -1 ||
           (target.current === null && Math.abs(next.cents) > 265)
-        )
-          next = { hz, index: -1, cents: 0 };
+        ) {
+          // There is no open string target here. Track chromatic deviation.
+          const absolute = 1200 * Math.log2(hz / 440);
+          next = {
+            hz,
+            index: -1,
+            cents: absolute - 100 * Math.round(absolute / 100),
+          };
+        }
         const prev = latest.current;
         if (prev && prev.index !== next.index) {
           const held = measure(hz, notes, Math.max(0, prev.index));
@@ -172,7 +184,7 @@ export function useTuner(enabled: boolean) {
               repeats = 0;
             }
             if (++repeats < 4) return;
-            clearTrace();
+            // A confirmed automatic change retains the time history.
           }
         }
         candidate = -1;
@@ -190,21 +202,24 @@ export function useTuner(enabled: boolean) {
         const age = now - lastSignal;
         if (next && valid && age < 90) {
           const prev = smooth.current ?? next;
-          const alpha = 1 - Math.exp(-dt / 42);
+          const alpha = 1 - Math.exp(-Math.min(dt, 38) / 54);
           const point = {
             index: next.index,
             cents: prev.cents + (next.cents - prev.cents) * alpha,
-            hz: prev.hz + (next.hz - prev.hz) * alpha,
+            hz:
+              prev.index === next.index
+                ? prev.hz + (next.hz - prev.hz) * alpha
+                : next.hz,
           };
           smooth.current = point;
           show(point);
           fade(1);
           const last = history.at(-1);
-          if (point.index >= 0)
+          if (target.current !== -1)
             history.push({
               ...point,
               at: now,
-              breakBefore: !last || now - last.at > 180,
+              breakBefore: !last || now - last.at > 224,
             });
         } else if (next && age > 340) {
           fade(Math.max(0.15, 1 - (age - 340) / 330));
@@ -223,7 +238,10 @@ export function useTuner(enabled: boolean) {
                 (!i || v.breakBefore ? "M" : "L") +
                 xForCents(v.cents).toFixed(2) +
                 " " +
-                ((now - v.at) / 32).toFixed(2),
+                (i === history.length - 1 && age < 200
+                  ? 0
+                  : (now - v.at) / 32
+                ).toFixed(2),
             )
             .join(" "),
         );

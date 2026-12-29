@@ -66,12 +66,9 @@ for (const engine of [chromium, webkit]) {
       );
     }
     await p.setViewportSize({ width: 390, height: 844 });
-    await p
-      .locator(".retry, .listening")
-      .filter({ hasText: /Ouvindo|Tentar/ })
-      .waitFor({ timeout: 3500 });
+    await p.locator('.retry, [data-mic="on"]').waitFor({ timeout: 3500 });
     if (await p.locator(".retry").isVisible()) await p.locator(".retry").tap();
-    await p.locator(".listening").tap();
+    await p.locator(".numbers").tap();
     await p.evaluate(() => window.osc.context.resume());
     await p.getByText("No tom!").waitFor({ timeout: 4000 });
 
@@ -177,7 +174,7 @@ for (const engine of [chromium, webkit]) {
       .tap();
     assert.equal(await p.evaluate(() => window.track.readyState), "ended");
     await p.getByRole("button", { name: "Afinador", exact: true }).tap();
-    await p.getByText("Ouvindo").waitFor({ timeout: 3500 });
+    await p.locator('[data-mic="on"]').waitFor({ timeout: 3500 });
     if (url.includes("3100") && engine === chromium) {
       await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
       await p.context().setOffline(true);

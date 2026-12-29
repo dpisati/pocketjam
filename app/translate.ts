@@ -16,7 +16,7 @@ const dictionary: Record<string, string> = {
   "Aperte a corda ↑": "Tighten the string ↑",
   "Afrouxe a corda ↓": "Loosen the string ↓",
   "Tentar novamente": "Try again",
-  Ouvindo: "Listening",
+
   Aguardando: "Waiting",
   Fechar: "Close",
   "O áudio é processado só neste aparelho.":
@@ -84,8 +84,8 @@ const dictionary: Record<string, string> = {
   Estalo: "Snap",
   "Toque nos números das batidas para ativar ou silenciar cada tempo. Arraste o BPM ou toque no número central para digitar.":
     "Tap a beat number to mute or enable it. Drag the tempo wheel or tap the middle number to type.",
-  "Permita o microfone e toque uma corda solta por vez. Abafe as outras cordas.":
-    "Allow microphone access and play one open string at a time. Mute the others.",
+  "Permita o microfone e toque uma corda solta por vez.":
+    "Allow microphone access and play one open string at a time.",
   "A linha central é o alvo. O traçado mostra os últimos 3,2 segundos, com a leitura mais recente no topo. O modo automático escolhe a nota mais próxima. Se a corda estiver muito desafinada, toque na nota ao lado da tarraxa para fixá-la.":
     "The center line is the target. The trace shows the last 3.2 seconds, newest first. Auto chooses the closest string. If a string is far out of tune, tap its note by the tuning peg to lock the target.",
   "Ajuste a tarraxa aos poucos até o marcador ficar no centro. A tolerância é de 5 cents. Use ↺ para reiniciar.":

@@ -24,7 +24,7 @@ for (const engine of [chromium, webkit]) {
     let requests = 0;
     await p.route("https://**/*", (r) => {
       requests++;
-      return r.abort();
+      return r.fulfill({ contentType: "text/html", body: "<p>Mock video</p>" });
     });
     await p.goto(
       new URL("/app", process.env.URL || "http://localhost:3000").href,
@@ -88,12 +88,21 @@ for (const engine of [chromium, webkit]) {
     await p.check(".videos input[type=checkbox]");
     await tap(".videos form button");
     await p.locator("article").first().waitFor();
-    assert.equal(requests, 0);
-    await tap(".videos article button");
+    assert.ok(await p.locator(".videos article a").isVisible());
+    await p.frameLocator("iframe").getByText("Mock video").waitFor();
+    assert.equal(requests, 1);
     assert.equal(
       await p.locator("iframe").getAttribute("src"),
-      "https://www.youtube-nocookie.com/embed/abcdefghijk?autoplay=0",
+      "https://www.youtube-nocookie.com/embed/abcdefghijk?autoplay=0&playsinline=1",
     );
+    await p.check(".yt-session input");
+    await tap(".videos article button");
+    await p.frameLocator("iframe").getByText("Mock video").waitFor();
+    assert.equal(
+      await p.locator("iframe").getAttribute("src"),
+      "https://www.youtube.com/embed/abcdefghijk?autoplay=0&playsinline=1",
+    );
+    assert.ok(await p.locator(".videos article a").isVisible());
     await tap(".base-tabs button");
     assert.equal(await p.locator("iframe").count(), 0);
     await p.reload();

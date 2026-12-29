@@ -90,6 +90,7 @@ function warn() {
 export default function Youtube({ en }: { en: boolean }) {
   const [saved, set] = useState<Item[]>([]),
     [active, show] = useState(""),
+    [normal, session] = useState(false),
     [bad, error] = useState(false),
     [online, network] = useState(false);
   useEffect(() => {
@@ -161,8 +162,10 @@ export default function Youtube({ en }: { en: boolean }) {
                 { id, name: String(data.get("title")).trim() || id },
                 ...saved.filter((v) => v.id !== id),
               ])
-            )
+            ) {
               form.reset();
+              if (online) show(id);
+            }
           }}
         >
           <input
@@ -184,7 +187,15 @@ export default function Youtube({ en }: { en: boolean }) {
               ? "I own this video or have permission to embed it."
               : "O vídeo é meu ou tenho autorização para incorporá-lo."}
           </label>
-          <button>{en ? "Save link" : "Salvar link"}</button>
+          <button>
+            {online
+              ? en
+                ? "Save and open player"
+                : "Salvar e abrir player"
+              : en
+                ? "Save link"
+                : "Salvar link"}
+          </button>
           {bad && (
             <p role="alert">
               {en
@@ -193,6 +204,21 @@ export default function Youtube({ en }: { en: boolean }) {
             </p>
           )}
         </form>
+        {saved.length > 0 && (
+          <label className="yt-session">
+            <input
+              type="checkbox"
+              checked={normal}
+              onChange={(e) => {
+                show("");
+                session(e.target.checked);
+              }}
+            />
+            {en
+              ? "Use the standard YouTube player with your session if supported by this browser."
+              : "Usar o player padrão do YouTube com sua sessão se o navegador permitir."}
+          </label>
+        )}
         {saved.map(({ id, name }) => (
           <article key={id}>
             <b>{name}</b>
@@ -206,11 +232,11 @@ export default function Youtube({ en }: { en: boolean }) {
                     ? "Close"
                     : "Fechar"
                   : en
-                    ? "Load player"
-                    : "Abrir player"}
+                    ? "Watch here"
+                    : "Assistir aqui"}
               </button>
               <a href={link(id)} target="_blank" rel="noopener noreferrer">
-                YouTube ↗
+                {en ? "Open on YouTube" : "Abrir no YouTube"} ↗
               </a>
               <button
                 aria-label={(en ? "Remove " : "Excluir ") + name}
@@ -223,14 +249,26 @@ export default function Youtube({ en }: { en: boolean }) {
               </button>
             </div>
             {active === id && (
-              <iframe
-                title={name}
-                src={
-                  "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=0"
-                }
-                referrerPolicy="strict-origin-when-cross-origin"
-                allowFullScreen
-              />
+              <>
+                <iframe
+                  title={name}
+                  src={
+                    (normal
+                      ? "https://www.youtube.com"
+                      : "https://www.youtube-nocookie.com") +
+                    "/embed/" +
+                    id +
+                    "?autoplay=0&playsinline=1"
+                  }
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allowFullScreen
+                />
+                <p>
+                  {en
+                    ? "Blocked or asked to sign in? Open on YouTube above."
+                    : "Se o vídeo estiver bloqueado ou pedir login, use Abrir no YouTube acima."}
+                </p>
+              </>
             )}
           </article>
         ))}

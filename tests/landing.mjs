@@ -61,7 +61,23 @@ for (const engine of [chromium, webkit]) {
         "/pt" + i + ".webp",
       );
     }
-    await p.locator(".topline button").tap();
+    await p.getByRole("button", { name: "English", exact: true }).tap();
+    await p.reload();
+    await p.locator(".lang-pair button[lang=en][aria-pressed=true]").waitFor();
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+      [1366, 820],
+    ]) {
+      await p.setViewportSize({ width, height });
+      const [a, b] = await p
+        .locator(".actions a")
+        .evaluateAll((els) =>
+          els.map((e) => e.getBoundingClientRect().toJSON()),
+        );
+      assert.ok(b.x - a.right >= 16 || b.y - a.bottom >= 16);
+    }
+    await p.setViewportSize({ width: 390, height: 844 });
     await p.getByText("In tune?", { exact: false }).first().waitFor();
     await p.locator(".actions a:last-child").tap();
     await p.waitForURL(/#install$/);
@@ -77,6 +93,13 @@ for (const engine of [chromium, webkit]) {
     await p.locator(".tools").waitFor();
     assert.equal(await p.locator(".tools button").count(), 5);
     await p.getByText("Tuner", { exact: true }).first().waitFor();
+    await p.context().setOffline(false);
+    await p.getByRole("button", { name: "Settings", exact: true }).tap();
+    await p.getByRole("button", { name: "Português", exact: true }).tap();
+    await p.goto(origin);
+    await p
+      .getByRole("button", { name: "Português (Brasil)", pressed: true })
+      .waitFor();
     console.log(engine.name(), p.url());
   } finally {
     await b.close();

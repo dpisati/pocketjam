@@ -225,3 +225,26 @@ main .gridface .instrument-picker svg {
     gap: 8px;
   }
 }
+
+main .shape small.difficulty,
+.difficulty {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  width: fit-content;
+  padding: 2px 8px;
+  line-height: 1.3;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--mint) 13%, transparent);
+  color: var(--mint);
+  font-size: 11px;
+  font-weight: 750;
+}
+.choice-list .difficulty {
+  margin-left: auto;
+  flex: none;
+}
+.difficulty[data-rank="2"],
+.difficulty[data-rank="3"] {
+  box-shadow: inset 0 0 0 1px currentColor;
+}

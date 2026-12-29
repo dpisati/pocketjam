@@ -47,7 +47,7 @@ const clock = (s: number) =>
 
 const tabs = ["Metrônomo", "Tap tempo", "Favoritos", "Histórico", "Opções"];
 const icons = [Timer, Hand, Star, History, SlidersHorizontal];
-export default function Metro({ en, skill }: { en: boolean; skill: number }) {
+export default function Metro({ en }: { en: boolean }) {
   const t = translator(en);
   const [data, set] = useState(blank),
     live = useRef(blank);
@@ -352,30 +352,17 @@ export default function Metro({ en, skill }: { en: boolean; skill: number }) {
                         ? "Presto"
                         : "Prestissimo"}
             <div className="tempo-tip">
-              {skill === 0 ? (
-                en ? (
-                  "Tap a beat to mute or enable it"
-                ) : (
-                  "Toque para silenciar ou ativar"
-                )
-              ) : (
-                <>
-                  {" "}
-                  <button onClick={() => tempo(-5)}>−5</button>
-                  {skill === 1
-                    ? en
-                      ? "Adjust BPM"
-                      : "Ajustar BPM"
-                    : skill === 2
-                      ? Math.round(60000 / s.bpm) + " ms"
-                      : patterns[s.division].times
-                          .map((v, i, a) =>
-                            Math.round((((a[i + 1] ?? 1) - v) * 60000) / s.bpm),
-                          )
-                          .join(" / ") + " ms"}
-                  <button onClick={() => tempo(5)}>+5</button>
-                </>
-              )}
+              <button onClick={() => tempo(-5)}>−5</button>
+              <span>
+                {Math.round(60000 / s.bpm)} ms ·{" "}
+                {patterns[s.division].times
+                  .map((v, i, a) =>
+                    Math.round((((a[i + 1] ?? 1) - v) * 60000) / s.bpm),
+                  )
+                  .join("/")}{" "}
+                ms
+              </span>
+              <button onClick={() => tempo(5)}>+5</button>
             </div>
           </div>
         </>

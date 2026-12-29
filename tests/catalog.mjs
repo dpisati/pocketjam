@@ -29,24 +29,41 @@ for (const engine of [chromium, webkit]) {
         .tap();
       await tap("Fechar");
       counts.push(await p.locator(".shape").count());
+      assert.equal(await p.locator(".shape .difficulty").count(), 240);
+      await tap("Quadradinhos");
+      for (const [name, count] of [
+        ["Primeiros", 7],
+        ["CAGED", 5],
+        ["Por tom", 16],
+      ]) {
+        await tap(name);
+        await tap("Sequência");
+        await p.locator(".choice-list .difficulty").first().waitFor();
+        assert.equal(
+          await p.locator(".choice-list .difficulty").count(),
+          count,
+        );
+        await p.keyboard.press("Escape");
+      }
+      await tap("Acordes");
     }
     console.log("níveis", counts);
-    assert.ok(counts.every((n, i) => !i || n > counts[i - 1]));
+    assert.deepEqual(counts, [240, 240, 240, 240]);
     assert.equal(counts[3], 240);
     await tap("Configurações");
     await tap("Nível musical");
     await p.locator('[role="menuitemradio"][data-value="' + "0" + '"]').tap();
     await tap("Fechar");
-    await tap("Mostrar todos");
+
     assert.equal(await p.locator(".shape").count(), 240);
-    await tap("Meu nível");
+
     await p.getByLabel("Buscar acorde").fill("Dó maior");
     await p.locator(".shape").first().tap();
     await p.locator(".library dialog[open]").waitFor();
     await tap("Fechar");
     await tap("Quadradinhos");
     assert.equal(await p.locator(".shape").count(), 4);
-    await tap("Mostrar todos");
+
     await tap("CAGED");
     assert.equal(await p.locator(".shape").count(), 4);
     await tap("Por tom");

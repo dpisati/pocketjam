@@ -118,7 +118,7 @@ const clean = (q: string) =>
     .replaceAll("♯", "#")
     .replaceAll("♭", "b")
     .trim();
-export default function Library({ en, skill }: { en: boolean; skill: number }) {
+export default function Library({ en }: { en: boolean }) {
   const [picked, pick] = useState<Record<string, string>>({});
   const tips = useRef<HTMLDialogElement>(null);
   function storeChoice(name: string, value: string) {
@@ -128,8 +128,7 @@ export default function Library({ en, skill }: { en: boolean; skill: number }) {
       window.dispatchEvent(new Event("storage-failed"));
     }
   }
-  const [collection, collectionSet] = useState("easy"),
-    [all, toggle] = useState(false);
+  const [collection, collectionSet] = useState("easy");
   useEffect(() => {
     try {
       const saved = localStorage.getItem("pocketjam.collection");
@@ -137,40 +136,37 @@ export default function Library({ en, skill }: { en: boolean; skill: number }) {
         collectionSet(saved);
       pick(JSON.parse(localStorage.getItem("pocketjam.sequence") || "{}"));
       const tone = Number(localStorage.getItem("pocketjam.key") ?? -1);
-      if (tone >= 0 && tone < 12) key(tone);
-      toggle(localStorage.getItem("pocketjam.showAll") === "true");
+      if (tone >= 0 && tone < 12) loopKey(tone);
+      const chordKey = Number(localStorage.getItem("pocketjam.chordKey") ?? -1);
+      if (chordKey >= 0 && chordKey < 12) key(chordKey);
+      localStorage.removeItem("pocketjam.showAll");
       mode(localStorage.getItem("pocketjam.loops") === "true");
     } catch {
       window.dispatchEvent(new Event("storage-failed"));
     }
   }, []);
   const method = collection === "caged";
-  const ceiling = all ? 3 : skill;
+
   const [loops, mode] = useState(false),
     [root, key] = useState(-1),
+    [loopRoot, loopKey] = useState(0),
     [quality, filter] = useState("*"),
     [query, search] = useState(""),
     [selected, show] = useState<Chord>(chords[0]);
   const dialog = useRef<HTMLDialogElement>(null),
     scroll = useRef<HTMLDivElement>(null);
   const q = clean(query.replace(/7M$/, "maj7"));
-  const items = chords
-    .filter((c) => grade(c) <= ceiling)
-    .filter(
-      (c) =>
-        (root < 0 || root === c.root) &&
-        (quality === "*" || quality === c.suffix) &&
-        [c.symbol, c.pt, c.en, aliases[c.root] + c.suffix].some((s) =>
-          clean(s).includes(q),
-        ),
-    );
+  const items = chords.filter(
+    (c) =>
+      (root < 0 || root === c.root) &&
+      (quality === "*" || quality === c.suffix) &&
+      [c.symbol, c.pt, c.en, aliases[c.root] + c.suffix].some((s) =>
+        clean(s).includes(q),
+      ),
+  );
 
   const available = (
-    method
-      ? caged
-      : collection === "easy"
-        ? starters
-        : sequences(Math.max(root, 0))
+    method ? caged : collection === "easy" ? starters : sequences(loopRoot)
   ).map((row) => ({
     ...row,
     grade:
@@ -184,16 +180,10 @@ export default function Library({ en, skill }: { en: boolean; skill: number }) {
               : 3
           : Math.max(...row.items.map(grade)),
   }));
-  const rows = available
-    .filter((row) => row.grade <= ceiling)
-    .sort((a, b) => a.grade - b.grade || a.score - b.score);
+  const rows = available.sort((a, b) => a.grade - b.grade || a.score - b.score);
   const row = rows.find((v) => v.pt === picked[collection]) ?? rows[0];
   const tip =
     row && "tip" in row ? String(en && "hint" in row ? row.hint : row.tip) : "";
-  function showAll(state: boolean) {
-    toggle(state);
-    storeChoice("showAll", String(state));
-  }
   const featured = items.filter((c) => first.includes(c.symbol));
   const others = items
     .filter((c) => !first.includes(c.symbol))
@@ -212,7 +202,11 @@ export default function Library({ en, skill }: { en: boolean; skill: number }) {
         <b>{c.symbol}</b>
         <span>{en ? c.en : c.pt}</span>
         <Diagram c={c} en={en} />
-        {!loops && <small>{levels[grade(c)][+en]}</small>}
+        {!loops && (
+          <small className="difficulty" data-rank={grade(c)}>
+            {levels[grade(c)][+en]}
+          </small>
+        )}
       </button>
     );
   }
@@ -227,7 +221,7 @@ export default function Library({ en, skill }: { en: boolean; skill: number }) {
               onClick={() => {
                 mode(!!i);
                 storeChoice("loops", String(!!i));
-                if (i && root < 0) key(0);
+
                 scroll.current?.scrollTo(0, 0);
               }}
             >
@@ -290,7 +284,11 @@ export default function Library({ en, skill }: { en: boolean; skill: number }) {
             className="sequence"
             label={en ? "Sequence" : "Sequência"}
             value={row.pt}
-            options={rows.map((r) => [r.pt, en ? r.en : r.pt])}
+            options={rows.map((r) => [
+              r.pt,
+              en ? r.en : r.pt,
+              levels[r.grade][+en],
+            ])}
             onChange={(v) => {
               const next = { ...picked, [collection]: v };
               pick(next);
@@ -301,7 +299,7 @@ export default function Library({ en, skill }: { en: boolean; skill: number }) {
         {(!loops || collection === "all") && (
           <Choice
             label={en ? "Key" : "Tom"}
-            value={String(loops ? Math.max(0, root) : root)}
+            value={String(loops ? loopRoot : root)}
             options={[
               ...(!loops
                 ? [
@@ -322,8 +320,9 @@ export default function Library({ en, skill }: { en: boolean; skill: number }) {
               ]),
             ]}
             onChange={(v) => {
-              key(+v);
-              storeChoice("key", v);
+              if (loops) loopKey(+v);
+              else key(+v);
+              storeChoice(loops ? "key" : "chordKey", v);
               scroll.current?.scrollTo(0, 0);
             }}
           />
@@ -348,57 +347,26 @@ export default function Library({ en, skill }: { en: boolean; skill: number }) {
       </div>
       <div className="profile">
         <small>
-          {loops && row
-            ? row.style + " · " + levels[row.grade][+en]
-            : (all
-                ? en
-                  ? "All levels"
-                  : "Todos os níveis"
-                : levels[skill][+en]) +
-              " · " +
-              (loops ? rows.length : items.length)}
+          {loops ? (
+            <>
+              {row.style} ·{" "}
+              <span className="difficulty" data-rank={row.grade}>
+                {levels[row.grade][+en]}
+              </span>
+            </>
+          ) : (
+            (en ? "All levels" : "Todos os níveis") + " · " + items.length
+          )}
         </small>
         {loops && tip && (
           <button onClick={() => tips.current?.showModal()}>
             {en ? "Tip" : "Dica"}
           </button>
         )}
-        <button
-          onClick={() => {
-            if (loops && collection === "easy" && !all) {
-              collectionSet("all");
-              storeChoice("collection", "all");
-              const k = row?.items[0].root ?? 0;
-              key(k);
-              storeChoice("key", String(k));
-            } else if (loops && all && skill === 0) {
-              collectionSet("easy");
-              storeChoice("collection", "easy");
-            }
-            showAll(!all);
-            scroll.current?.scrollTo(0, 0);
-          }}
-        >
-          {all
-            ? en
-              ? "My level"
-              : "Meu nível"
-            : en
-              ? "Show all"
-              : "Mostrar todos"}
-        </button>
       </div>
       <div className="results" ref={scroll}>
         {loops ? (
-          !rows.length ? (
-            <button className="empty" onClick={() => showAll(true)}>
-              {en
-                ? "Above your level · Show all"
-                : "Acima do seu nível · Mostrar todos"}
-            </button>
-          ) : (
-            <div className="cards loopcards">{row.items.map(card)}</div>
-          )
+          <div className="cards loopcards">{row.items.map(card)}</div>
         ) : items.length ? (
           <>
             {featured.length > 0 && (

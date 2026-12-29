@@ -35,14 +35,14 @@ try {
   await p.evaluate(() => window.release());
   await p.waitForFunction(() => window.tracks[0].readyState === "ended");
   await p.locator(".tools button").first().tap();
-  await p.getByText("Ouvindo").waitFor();
+  await p.locator('[data-mic="on"]').waitFor();
   assert.deepEqual(
     await p.evaluate(() => window.tracks.map((t) => t.readyState)),
     ["ended", "live"],
   );
   await p.evaluate(() => window.dispatchEvent(new Event("pagehide")));
   await p.evaluate(() => window.dispatchEvent(new Event("pageshow")));
-  await p.getByText("Ouvindo").waitFor();
+  await p.locator('[data-mic="on"]').waitFor();
   assert.deepEqual(
     await p.evaluate(() => window.tracks.map((t) => t.readyState)),
     ["ended", "ended", "live"],

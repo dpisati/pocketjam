@@ -79,6 +79,19 @@ export default function Landing() {
   useEffect(() => {
     document.documentElement.lang = en ? "en" : "pt-BR";
   }, [en]);
+  useEffect(() => {
+    function sync() {
+      try {
+        set(localStorage.getItem("pocketjam.language") === "en");
+      } catch {}
+    }
+    window.addEventListener("pageshow", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("pageshow", sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
   const open = t("Abrir app", "Open app");
   return (
     <div className="promo">
@@ -100,17 +113,28 @@ export default function Landing() {
           <a className="aboutlink" href="#story">
             {t("Quem fez", "About")}
           </a>
-          <button
-            aria-label={t("Switch to English", "Mudar para português")}
-            onClick={() => {
-              set(!en);
-              try {
-                localStorage.setItem("pocketjam.language", en ? "pt" : "en");
-              } catch {}
-            }}
+          <div
+            className="lang-pair"
+            role="group"
+            aria-label={t("Idioma", "Language")}
           >
-            {en ? "PT" : "EN"}
-          </button>
+            {["PT-BR", "EN"].map((v, i) => (
+              <button
+                key={v}
+                lang={i ? "en" : "pt-BR"}
+                aria-label={i ? "English" : "Português (Brasil)"}
+                aria-pressed={en === !!i}
+                onClick={() => {
+                  set(!!i);
+                  try {
+                    localStorage.setItem("pocketjam.language", i ? "en" : "pt");
+                  } catch {}
+                }}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
           <a href="/app">
             {open}
             <ArrowUpRight />
@@ -199,8 +223,8 @@ export default function Landing() {
             </h2>
             <p>
               {t(
-                "Escolha seu nível nos ajustes. Comece com posições fáceis ou explore o catálogo completo.",
-                "Pick your level in settings. Start with easy fingerings or explore the full catalog.",
+                "Todos os níveis têm acesso ao catálogo completo. As etiquetas de dificuldade ajudam a escolher por onde começar.",
+                "Every level has access to the full catalog. Difficulty labels help you decide where to start.",
               )}
             </p>
             <a className="launch" href="/app">

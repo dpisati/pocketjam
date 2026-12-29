@@ -360,7 +360,7 @@ main .tools button {
 }
 .gridface .rail {
   --diam: clamp(40px, 6.5dvh, 58px);
-  height: clamp(112px, 19dvh, 198px);
+  height: clamp(130px, 25dvh, 246px);
 }
 .gridface .pin {
   top: 0;
@@ -397,7 +397,7 @@ main .instrument {
 }
 @media (max-height: 630px) {
   .gridface .rail {
-    height: 99px;
+    height: 132px;
   }
 }
 
@@ -405,7 +405,6 @@ main footer {
   justify-content: space-between;
   min-height: 52px;
 }
-.listening,
 .retry {
   display: flex;
   align-items: center;
@@ -467,4 +466,14 @@ main .guitar .s3 {
   main .guitar .string small {
     font-size: 11px;
   }
+}
+
+@media (orientation: portrait) {
+  main:has(.retry) .gridface .rail {
+    height: clamp(95px, 18dvh, 190px);
+  }
+}
+.gridface .trace {
+  overflow: visible;
+  pointer-events: none;
 }

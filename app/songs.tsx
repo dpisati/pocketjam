@@ -362,25 +362,21 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
                       ? en
                         ? "Switch views to compare chord shapes."
                         : "Alterne as versões para comparar as cifras."
-                      : new Set(
-                          chart
-                            .flat()
-                            .filter((c) => c.symbol)
-                            .map((c) =>
-                              simple ? simplify(c.symbol) : c.symbol,
-                            ),
-                        ).size +
-                        (en ? " distinct chords" : " acordes distintos") +
-                        (skill === 3
-                          ? " · " +
-                            chart
-                              .flat()
-                              .filter(
-                                (c) =>
-                                  c.symbol && simplify(c.symbol) !== c.symbol,
-                              ).length +
-                            (en ? " simplifications" : " simplificações")
-                          : "")}
+                      : ""}{" "}
+                  {new Set(
+                    chart
+                      .flat()
+                      .filter((c) => c.symbol)
+                      .map((c) => (simple ? simplify(c.symbol) : c.symbol)),
+                  ).size +
+                    (en ? " distinct chords" : " acordes distintos") +
+                    (" · " +
+                      chart
+                        .flat()
+                        .filter(
+                          (c) => c.symbol && simplify(c.symbol) !== c.symbol,
+                        ).length +
+                      (en ? " simplifications" : " simplificações"))}
                 </small>
                 {chart.map((row, i) => (
                   <div key={i}>

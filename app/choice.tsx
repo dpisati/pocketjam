@@ -10,7 +10,7 @@ import {
 import "./choice.css";
 type Props = {
   label: string;
-  options: [string, string][];
+  options: [string, string, string?][];
   value: string;
   onChange: (v: string) => void;
   className?: string;
@@ -42,9 +42,16 @@ export function Choice({
         aria-label={label}
       >
         <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
-          {options.map(([id, title]) => (
-            <DropdownMenuRadioItem key={id} value={id} data-value={id}>
+          {options.map(([id, title, badge]) => (
+            <DropdownMenuRadioItem
+              key={id}
+              value={id}
+              data-value={id}
+              aria-label={badge ? title : undefined}
+              aria-description={badge}
+            >
               {title}
+              {badge && <small className="difficulty">{badge}</small>}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
