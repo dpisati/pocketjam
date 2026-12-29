@@ -161,7 +161,7 @@ function Roda({ en }: { en: boolean }) {
 }
 
 export default function Backing({ en }: { en: boolean }) {
-  const [video, select] = useState(false);
+  const [video, select] = useState(true);
   return (
     <section className="backing">
       <div
@@ -169,11 +169,11 @@ export default function Backing({ en }: { en: boolean }) {
         role="group"
         aria-label={en ? "Source" : "Fonte"}
       >
-        <button aria-pressed={!video} onClick={() => select(false)}>
-          {en ? "Samba circle" : "Roda"}
-        </button>
         <button aria-pressed={video} onClick={() => select(true)}>
           YouTube
+        </button>
+        <button aria-pressed={!video} onClick={() => select(false)}>
+          {en ? "Samba" : "Roda"} <small>Beta</small>
         </button>
       </div>
       {video ? <Youtube en={en} /> : <Roda en={en} />}

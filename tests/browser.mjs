@@ -204,6 +204,7 @@ for (const engine of [chromium, webkit]) {
         await p.evaluate(async () => (await caches.match("/hits.wav"))?.ok),
         true,
       );
+      await p.locator(".base-tabs button:last-child").tap();
       await p.locator(".back-play").tap();
       await p.getByText("Pausar").waitFor({ timeout: 3500 });
       assert.deepEqual(external, []);

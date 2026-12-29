@@ -32,6 +32,14 @@ for (const engine of [chromium, webkit]) {
     const tap = (s) => p.locator(s).first().tap();
     const open = () => p.locator(".tools button").last().tap();
     await open();
+    assert.equal(
+      await p
+        .locator(".base-tabs button:first-child")
+        .getAttribute("aria-pressed"),
+      "true",
+    );
+    assert.equal(await p.locator(".videos>a").count(), 10);
+    await tap(".base-tabs button:last-child");
     for (const [width, height] of [
       [320, 568],
       [568, 320],
@@ -81,41 +89,54 @@ for (const engine of [chromium, webkit]) {
         () => window.hits.length >= 2 && window.hits.every((h) => h[1] < 3),
       ),
     );
-    await tap(".base-tabs button:last-child");
+    await tap(".base-tabs button:first-child");
     assert.equal(await p.locator(".videos>a").count(), 10);
-    await tap(".videos summary");
-    await p.fill("[name=url]", "https://youtu.be/abcdefghijk");
-    await p.check(".videos input[type=checkbox]");
-    await tap(".videos form button");
-    await p.locator("article").first().waitFor();
-    assert.ok(await p.locator(".videos article a").isVisible());
-    await p.frameLocator("iframe").getByText("Mock video").waitFor();
-    assert.equal(requests, 1);
     assert.equal(
-      await p.locator("iframe").getAttribute("src"),
-      "https://www.youtube-nocookie.com/embed/abcdefghijk?autoplay=0&playsinline=1",
+      await p.locator(".videos form,.videos details,iframe").count(),
+      0,
     );
-    await p.check(".yt-session input");
-    await tap(".videos article button");
-    await p.frameLocator("iframe").getByText("Mock video").waitFor();
-    assert.equal(
-      await p.locator("iframe").getAttribute("src"),
-      "https://www.youtube.com/embed/abcdefghijk?autoplay=0&playsinline=1",
+    assert.equal(requests, 0);
+    await p.evaluate(() =>
+      localStorage.setItem(
+        "pocketjam.youtube.v1",
+        '[{"id":"abcdefghijk","name":"Test"}]',
+      ),
     );
-    assert.ok(await p.locator(".videos article a").isVisible());
-    await tap(".base-tabs button");
+    await tap(".base-tabs button:last-child");
+    await tap(".tools button:nth-child(3)");
+    await open();
+    assert.equal(await p.locator(".videos>a").count(), 10);
     assert.equal(await p.locator("iframe").count(), 0);
     await p.reload();
     await open();
+    assert.equal(
+      await p
+        .locator(".base-tabs button:first-child")
+        .getAttribute("aria-pressed"),
+      "true",
+    );
+    assert.equal(await p.locator(".videos>a").count(), 10);
+    await tap(".base-tabs button:last-child");
     await p.getByText("120", { exact: false }).first().waitFor();
     assert.equal(
       await p.locator(".tracks button[aria-pressed=true]").count(),
       1,
     );
-    await tap(".base-tabs button:last-child");
-    await p.locator(".videos article").waitFor();
-    await tap(".videos article button:last-child");
-    await p.locator(".videos article").waitFor({ state: "detached" });
+    await tap(".base-tabs button:first-child");
+    assert.equal(
+      await p.locator(".videos form,.videos details,iframe").count(),
+      0,
+    );
+    assert.equal(
+      await p.evaluate(() => localStorage.getItem("pocketjam.youtube.v1")),
+      '[{"id":"abcdefghijk","name":"Test"}]',
+    );
+    assert.equal(
+      await p
+        .locator('.videos a[href^="https://www.youtube.com/watch"]')
+        .count(),
+      10,
+    );
     console.log(engine.name(), times, "OK");
   } finally {
     await browser.close();

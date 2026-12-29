@@ -46,8 +46,8 @@ const tools = [
     Drum,
     "Bases",
     "Backing",
-    "Monte uma roda de samba com sete instrumentos de percussão. Escolha quem toca e ajuste o BPM.",
-    "Build a samba circle with seven percussion parts. Pick the players and set the tempo.",
+    "Explore dez referências no YouTube ou monte uma roda de samba offline com sete instrumentos e BPM ajustável na aba Roda (Beta).",
+    "Explore ten YouTube references or build an offline samba circle with seven percussion parts and adjustable tempo in Samba (Beta).",
   ],
 ] as const;
 type Install = Event & { prompt: () => Promise<void> };
@@ -268,8 +268,8 @@ export default function Landing() {
               [
                 t("Entre no ritmo", "Find your groove"),
                 t(
-                  "Em Bases, comece só com o pandeiro a 70 BPM. Adicione o surdo quando as trocas ficarem confortáveis.",
-                  "In Backing, start with just the pandeiro at 70 BPM. Bring in the surdo once the changes feel comfortable.",
+                  "Em Bases, abra Roda (Beta) e comece só com o pandeiro a 70 BPM. Adicione o surdo quando as trocas ficarem confortáveis.",
+                  "In Backing, select Samba (Beta) and start with just the pandeiro at 70 BPM. Bring in the surdo once the changes feel comfortable.",
                 ),
               ],
             ].map(([title, text], i) => (

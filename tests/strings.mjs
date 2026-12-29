@@ -57,6 +57,12 @@ await Promise.all(
         new URL("/app", process.env.URL || "http://localhost:3100").href,
       );
       await p.locator(".numbers").tap();
+      await p.locator(".retry,[data-mic=on]").waitFor();
+      console.log(
+        engine.name(),
+        "start",
+        await p.locator(".meter p").innerText(),
+      );
       if (await p.locator(".retry").isVisible())
         await p.locator(".retry").tap();
       await p.evaluate(() => window.c.resume());
