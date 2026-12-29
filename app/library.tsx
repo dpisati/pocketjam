@@ -17,16 +17,45 @@ type Chord = (typeof chords)[number] & {
   barre?: boolean;
   missing?: number[];
 };
-function Diagram({ c, en }: { c: Chord; en: boolean }) {
-  const base = Math.max(1, Math.max(...c.frets) - 3);
+function fingering(c: Chord) {
+  // Explicit hands take precedence. For generated shapes suggest a barre
+  // only across a run of three or four strings at the lowest pressed fret.
+  const low = Math.min(...c.frets);
+  const run = c.frets
+    .map((v) => (v === low ? "1" : "0"))
+    .join("")
+    .includes("111");
+  const suggested =
+    low > 0 && run
+      ? c.frets.map((v) => (v === low ? 1 : Math.min(4, v - low + 1)))
+      : undefined;
   const fingers =
     c.fingers ??
+    suggested ??
     c.frets.map((f, i) =>
       f
         ? 1 +
           c.frets.filter((v, j) => v && (v < f || (v === f && j < i))).length
         : 0,
     );
+
+  const bars = fingers.flatMap((finger, i) => {
+    const end = fingers.lastIndexOf(finger),
+      fret = c.frets[i];
+    return finger > 0 &&
+      fret > 0 &&
+      i === fingers.indexOf(finger) &&
+      end > i &&
+      c.frets[end] === fret &&
+      c.frets.slice(i, end + 1).every((v) => v >= fret)
+      ? [{ start: i, end, fret, finger }]
+      : [];
+  });
+  return { fingers, bars };
+}
+function Diagram({ c, en }: { c: Chord; en: boolean }) {
+  const base = Math.max(1, Math.max(...c.frets) - 3);
+  const { fingers, bars } = fingering(c);
   return (
     <svg
       viewBox="0 0 136 144"
@@ -58,14 +87,6 @@ function Diagram({ c, en }: { c: Chord; en: boolean }) {
           {base + i}
         </text>
       ))}
-      {c.barre && (
-        <path
-          stroke="#59edbd"
-          strokeWidth="15"
-          strokeLinecap="round"
-          d="M31 59.5H109"
-        />
-      )}
       {c.frets.map((f, i) => {
         const x = 31 + i * 26;
         return (
@@ -75,25 +96,30 @@ function Diagram({ c, en }: { c: Chord; en: boolean }) {
               stroke="#a1acb5"
               strokeWidth={1.9 - i * 0.3}
             />
-            <circle
-              cx={x}
-              cy={f ? 36.5 + (f - base) * 23 : 12}
-              r={f ? 9.5 : 5}
-              fill={f ? "#59edbd" : "none"}
-              stroke="#59edbd"
-              strokeWidth={2}
-            />
-            {f > 0 && (!c.barre || i === 0) && (
-              <text
-                x={x}
-                y={42 + (f - base) * 23}
-                textAnchor="middle"
-                fontSize="15"
-                fontWeight="850"
-                fill="#072b23"
-              >
-                {fingers[i]}
-              </text>
+            {!bars.some((b) => b.fret === f && i >= b.start && i <= b.end) && (
+              <>
+                {" "}
+                <circle
+                  cx={x}
+                  cy={f ? 36.5 + (f - base) * 23 : 12}
+                  r={f ? 9.5 : 5}
+                  fill={f ? "#59edbd" : "none"}
+                  stroke="#59edbd"
+                  strokeWidth={2}
+                />
+                {f > 0 && (
+                  <text
+                    x={x}
+                    y={42 + (f - base) * 23}
+                    textAnchor="middle"
+                    fontSize="15"
+                    fontWeight="850"
+                    fill="#072b23"
+                  >
+                    {fingers[i]}
+                  </text>
+                )}
+              </>
             )}
             <text
               x={x}
@@ -107,6 +133,16 @@ function Diagram({ c, en }: { c: Chord; en: boolean }) {
           </g>
         );
       })}
+      {bars.map(({ start, end, fret }) => (
+        <path
+          key={start}
+          className="barre"
+          stroke="#59edbd"
+          strokeWidth="15"
+          strokeLinecap="round"
+          d={`M${31 + start * 26} ${36.5 + (fret - base) * 23}H${31 + end * 26}`}
+        />
+      ))}{" "}
     </svg>
   );
 }
@@ -432,10 +468,10 @@ export default function Library({ en }: { en: boolean }) {
             : "Da esquerda para a direita, cordas 4 a 1. O círculo vazio indica corda solta. Pressione cada ponto cheio na casa indicada à esquerda."}
         </p>
         <p>
-          {selected.barre
+          {fingering(selected).bars.length > 0
             ? en
-              ? "Barre all strings with finger 1 at fret 2."
-              : "Pestana com o indicador na segunda casa."
+              ? "Use one finger to hold the strings under the horizontal bar."
+              : "Use um só dedo para pressionar as cordas cobertas pelo traço horizontal."
             : en
               ? "Fingers 1 to 4 run from index to little finger."
               : "Dedos 1 a 4, do indicador ao mínimo."}

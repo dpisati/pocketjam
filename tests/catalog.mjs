@@ -70,7 +70,17 @@ for (const engine of [chromium, webkit]) {
     assert.equal(await p.locator(".shape").count(), 4);
     await tap("CAGED");
     await tap("Sequência");
-    await p.getByRole("menuitemradio").nth(3).tap();
+    await p
+      .locator('[role=menuitemradio][data-value="Quadradinho de A"]')
+      .tap();
+    assert.equal(
+      await p.locator(".loopcards .shape").first().locator(".barre").count(),
+      1,
+    );
+    assert.equal(
+      await p.locator(".loopcards .shape").first().locator("circle").count(),
+      0,
+    );
     const chosen = await p.locator(".sequence").getAttribute("data-value");
     await p.reload();
     await tap("Acordes");

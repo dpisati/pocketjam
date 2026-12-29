@@ -477,3 +477,32 @@ main .guitar .s3 {
   overflow: visible;
   pointer-events: none;
 }
+main .gridface .meter .numbers + p {
+  margin-top: clamp(9px, 1.5dvh, 15px);
+  line-height: 1.35;
+}
+main .instrument:not(.guitar) {
+  container-type: size;
+}
+main .instrument:not(.guitar) .wood {
+  height: min(88cqh, 77.22cqw);
+  width: auto;
+  max-width: 47.52%;
+  bottom: auto;
+  margin: 0;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+main .instrument:not(.guitar) :is(.s1, .s2) {
+  top: calc(50% - min(20.31cqh, 17.82cqw));
+}
+main .instrument:not(.guitar) :is(.s0, .s3) {
+  top: calc(50% + min(5.08cqh, 4.46cqw));
+}
+@media (orientation: portrait) and (min-height: 660px),
+  (min-height: 641px) and (orientation: landscape) {
+  main:not(:has(.retry, .guitar)) .gridface .rail {
+    height: clamp(155px, 28dvh, 272px);
+  }
+}
