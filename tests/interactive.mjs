@@ -102,6 +102,12 @@ for (const [engine, width] of [
     await tap(f.getByText("Quadradinhos", { exact: true }));
     await shot("chords");
     await tap(f.locator(".choice:visible").first());
+    // On short screens the bottom of the embedded menu can be below the fold.
+    if (width === 320) {
+      await p.locator(".live-screen").evaluate((el) =>
+        el.scrollIntoView({ block: "center" }),
+      );
+    }
     await f.getByRole("menuitemradio").last().click();
     await tap(outer.nth(3));
     await f.locator(".videos").waitFor();

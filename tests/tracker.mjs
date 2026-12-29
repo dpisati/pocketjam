@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { detect } from "../lib/pitch.mjs";
+import { followDecay, clearOfChirp, detect } from "../lib/pitch.mjs";
 import { createTracker } from "../lib/tracker.mjs";
 import { instruments } from "../lib/tuning.mjs";
 
@@ -48,7 +48,13 @@ test("cloth friction, rubbing bursts and short resonances", () => {
       });
       for (let i = 0; i < 15; i++) {
         const x = audio.subarray(i * step, i * step + size);
-        const event = tracker.push(detect(x, rate, notes), notes, null, 5, i * 32);
+        const event = tracker.push(
+          detect(x, rate, notes),
+          notes,
+          null,
+          5,
+          i * 32,
+        );
         assert.equal(event.reading, null);
         assert.equal(event.hit, false);
       }
@@ -79,7 +85,11 @@ test("weak decaying plucks with strong second harmonic and mixed noise", () => {
       let hit = 0,
         first = null;
       for (let i = 0; i <= 34; i++) {
-        const frame = detect(audio.subarray(i * step, i * step + size), rate, notes);
+        const frame = detect(
+          audio.subarray(i * step, i * step + size),
+          rate,
+          notes,
+        );
         const state = tracker.push(frame, notes, null, 5, i * 32);
         if (state.reading) {
           first ??= i * 32;
@@ -190,4 +200,48 @@ test("the first real sample after a speaker guard keeps a sustained check", () =
   assert.equal(resumed.badge, "new");
   assert.equal(resumed.hit, false);
   assert.equal(tracker.push(null, notes, null, 5, 760).badge, null);
+});
+
+test("a weak string needs fresh spectral support, never just past energy", () => {
+  for (const sr of [44100, 48000, 96000])
+    for (const { notes } of instruments)
+      for (const hz of notes) {
+        const n = sr > 60000 ? 8192 : 4096;
+        const signal = Float32Array.from(
+          { length: n },
+          (_, i) =>
+            0.00065 * Math.sin((2 * Math.PI * hz * 2 ** (4 / 1200) * i) / sr) +
+            0.00011 * random(),
+        );
+        const found = followDecay(signal, sr, hz);
+        assert.ok(found && Math.abs(1200 * Math.log2(found / hz) - 4) < 1.5);
+        signal.fill(0, n / 2);
+        assert.equal(followDecay(signal, sr, hz), null);
+        for (let i = 0; i < n; i++) signal[i] = random() * 0.02;
+        assert.equal(followDecay(signal, sr, hz), null);
+        for (let i = 0; i < n; i++)
+          signal[i] = 0.05 * Math.sin((2 * Math.PI * 1280 * i) / sr);
+        assert.equal(clearOfChirp(signal, sr, hz), false);
+        assert.equal(followDecay(signal, sr, hz), null);
+      }
+});
+
+test("far off-pitch automatic guesses need sustained evidence; manual selection responds quickly", () => {
+  const { notes } = instruments[0];
+  for (const selection of [null, 1]) {
+    const t = createTracker();
+    let onset = null;
+    for (let i = 0; i < 15; i++) {
+      const event = t.push(
+        { hz: 349.6, confidence: 0.99 },
+        notes,
+        selection,
+        5,
+        32 * i,
+      );
+      assert.equal(event.hit, false);
+      if (event.reading) onset ??= 32 * i;
+    }
+    assert.equal(onset, selection === null ? 224 : 96);
+  }
 });

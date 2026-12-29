@@ -1,9 +1,14 @@
+html:has(.promo) {
+  --nav-height: 76px;
+  --nav-offset: calc(var(--nav-height) + env(safe-area-inset-top));
+  scroll-padding-top: calc(var(--nav-offset) + 16px);
+}
 .promo {
-  overflow: hidden;
+  overflow: clip;
   background: #090e12;
   color: #f8faf8;
   --a: #62f5bf;
-  padding: env(safe-area-inset-top) max(18px, env(safe-area-inset-right))
+  padding: 0 max(18px, env(safe-area-inset-right))
     env(safe-area-inset-bottom) max(18px, env(safe-area-inset-left));
 }
 .promo .wrap {
@@ -26,9 +31,37 @@
   height: 18px;
 }
 .promo .topline {
-  min-height: 76px;
-  border-bottom: 1px solid #ffffff15;
-  gap: 22px;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  padding-top: env(safe-area-inset-top);
+  min-height: var(--nav-offset);
+}
+.promo .topline::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(50% - 50vw - 1px);
+  z-index: -1;
+  pointer-events: none;
+  background: #090e12f5;
+  border-bottom: 1px solid #ffffff1a;
+  box-shadow: 0 6px 24px #0002;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .promo .topline::before {
+    background: linear-gradient(#0e181ed9, #090e12b8);
+    -webkit-backdrop-filter: blur(18px) saturate(145%);
+    backdrop-filter: blur(18px) saturate(145%);
+  }
+}
+@media (min-width: 941px) {
+  .promo .wrap > .topline {
+    gap: 28px;
+    white-space: nowrap;
+  }
+  .promo .topline > .lang-pair {
+    margin-inline: 8px;
+  }
 }
 .promo .word {
   margin-right: auto;
@@ -145,7 +178,7 @@
 }
 
 .promo .phone {
-  width: min(74%, 296px);
+  width: min(74%, 278px);
   container-type: inline-size;
   position: relative;
   background: linear-gradient(
@@ -298,13 +331,19 @@
   color: #b6c2cc;
   font-size: 13px;
 }
+@media (min-width: 761px) {
+  .promo .stage {
+    align-self: start;
+    top: clamp(-22px, 56px - 9.6svh, -6px);
+  }
+}
 /* Keep the whole demo visible on shorter laptop screens. */
 @media (min-width: 761px) and (max-height: 855px) {
   .promo .showcase {
     padding-top: clamp(20px, 20svh - 107px, 64px);
   }
   .promo .phone {
-    width: min(74%, clamp(224px, 36svh, 296px));
+    width: min(74%, clamp(220px, 33.75svh, 278px));
   }
   .promo .preview {
     margin-top: clamp(16px, 20svh - 116px, 44px);
@@ -316,8 +355,10 @@
 }
 
 @media (max-width: 760px) {
+  html:has(.promo) {
+    --nav-height: 62px;
+  }
   .promo .topline {
-    min-height: 62px;
     gap: 5px;
   }
   .promo .word {
@@ -538,8 +579,10 @@
   padding-inline: 13px;
   gap: 7px;
 }
-.promo .topline .lang-pair {
-  margin-right: 16px;
+@media (max-width: 940px) {
+  .promo .topline .lang-pair {
+    margin-right: 16px;
+  }
 }
 @media (max-width: 540px) {
   .promo .topline .lang-pair {

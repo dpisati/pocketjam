@@ -576,3 +576,67 @@ main .rail:has(.trace[data-rest="true"]) .pin {
     transition: opacity 330ms ease-in 375ms;
   }
 }
+
+/* A fixed-size guide follows the selected tolerance on the nonlinear scale. */
+.gridface .meter {
+  --guide: #89b6da;
+  --trace-ink: var(--tint);
+}
+main .meter[data-zone="close"] {
+  --guide: #7bcaff;
+}
+main .meter[data-zone="inside"] {
+  --guide: #b0e6ff;
+}
+main .meter[data-color="confirmed"] {
+  --guide: var(--mint);
+}
+[data-theme="light"] main .meter:not([data-color="confirmed"]) {
+  --guide: #166295;
+}
+.gridface .target-band {
+  position: absolute;
+  top: 19px;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  color: var(--guide);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  border-inline: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+}
+.target-band span {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 100%;
+  white-space: nowrap;
+  font:
+    700 11px/18px "Manrope Variable",
+    sans-serif;
+  border-radius: 12px;
+  background: #101418;
+  padding-inline: 7px;
+}
+[data-theme="light"] .target-band span {
+  background: #f6faf9;
+}
+.gridface [data-zone="close"] .target-band {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+.gridface [data-zone="inside"] .target-band {
+  background: color-mix(in srgb, currentColor 25%, transparent);
+}
+.gridface [data-zone="inside"][data-color="warn"] .pin {
+  --tint: var(--guide);
+}
+.gridface [data-side="flat"] .rail:before,
+.gridface [data-side="sharp"] .rail:after {
+  color: var(--tint);
+  font-weight: 800;
+}
+.gridface .meter .trace:not([data-rest="true"]) {
+  filter: drop-shadow(
+    0 0 2px color-mix(in srgb, var(--trace-ink) 42%, transparent)
+  );
+}

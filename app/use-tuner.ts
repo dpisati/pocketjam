@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { detect, measure } from "@/lib/pitch.mjs";
+import { detect, measure, followDecay, clearOfChirp } from "@/lib/pitch.mjs";
 import { createTracker } from "@/lib/tracker.mjs";
 import { instruments } from "@/lib/tuning.mjs";
 import { createReadout, xForCents } from "@/lib/readout.mjs";
@@ -62,7 +62,7 @@ function playConfirmation(audio: AudioContext) {
     };
     ping.start(start);
     ping.stop(start + 0.1);
-    // Ignore the speaker output and the analyser window containing its tail.
+    // Check for speaker bleed through the analyser window containing its tail.
     return start + 0.18;
   } catch {
     return 0; // An unavailable output must not interrupt input processing.
@@ -211,11 +211,16 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
         fail("Microfone desconectado. Tente novamente.");
       };
       const analyser = audio.createAnalyser();
-      analyser.fftSize = audio.sampleRate > 60000 ? 4096 : 2048;
+      analyser.fftSize = audio.sampleRate > 60000 ? 16384 : 8192;
       audio.createMediaStreamSource(input).connect(analyser);
-      const data = new Float32Array(analyser.fftSize);
+      const historyBuffer = new Float32Array(analyser.fftSize);
+      // Keep the short attack window. Bass notes need a longer spectrum to
+      // separate low E from 60 Hz interference as the string decays.
+      const data = historyBuffer.subarray(-historyBuffer.length / 4);
+      const treble = historyBuffer.subarray(-historyBuffer.length / 2);
+      let anchor: Reading | null = null;
       const filter = createReadout();
-      let ignoreUntil = 0,
+      let guardUntil = 0,
         lastSignal = 0,
         lastFrame = 0,
         valid = false;
@@ -224,9 +229,9 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
       set("on");
       timer = window.setInterval(() => {
         const clock = audio.currentTime;
-        if (clock < ignoreUntil && audio.state === "running") return;
-        ignoreUntil = 0;
-        analyser.getFloatTimeDomainData(data);
+        const guarding = clock < guardUntil && audio.state === "running";
+        if (!guarding) guardUntil = 0;
+        analyser.getFloatTimeDomainData(historyBuffer);
         const now = performance.now();
         // Some browsers keep handing out the same frame when capture stalls.
         let changed = false;
@@ -240,6 +245,13 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
         const framePitch = fresh
           ? detect(data, audio.sampleRate, instruments[tuning.current].notes)
           : null;
+        if (
+          guarding &&
+          (!framePitch ||
+            framePitch.confidence < 0.95 ||
+            !clearOfChirp(data, audio.sampleRate, framePitch.hz))
+        )
+          return;
         const { reading, badge, hit } = tracker.push(
           framePitch,
           instruments[tuning.current].notes,
@@ -247,9 +259,37 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
           limit.current,
           now,
         );
-        valid = !!reading;
-        if (reading) {
-          latest.current = filter(reading, now);
+
+        if (!latest.current) anchor = null;
+        const weak =
+          fresh &&
+          (!reading ||
+            (framePitch &&
+              framePitch.confidence < 0.95 &&
+              reading.index === anchor?.index)) &&
+          anchor &&
+          latest.current &&
+          now - lastSignal < 185
+            ? followDecay(
+                anchor.hz < 180 ? historyBuffer : treble,
+                audio.sampleRate,
+                anchor.hz,
+              )
+            : null;
+        const display =
+          weak && anchor
+            ? measure(weak, instruments[tuning.current].notes, anchor.index)
+            : reading;
+        valid = !!display;
+        if (display) {
+          latest.current = filter(display, now);
+          if (
+            reading &&
+            (!anchor ||
+              anchor.index !== reading.index ||
+              (framePitch && framePitch.confidence >= 0.95))
+          )
+            anchor = latest.current;
           lastSignal = now;
         }
         const reliable =
@@ -263,7 +303,7 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
         } else {
           const prior = latch.current;
           const notes = instruments[tuning.current].notes;
-          const raw = framePitch && measure(framePitch.hz, notes);
+          const raw = framePitch ? measure(framePitch.hz, notes) : null;
           // Truncated windows at release can be several cents off.
           // A new note cancels immediately. For marginal detections wait
           // for corroboration on the next frame, never extend the latch.
@@ -281,7 +321,11 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
             prior &&
             (now - prior.at >= 940 ||
               changed ||
-              (off && (framePitch!.confidence >= 0.97 || now - prior.at > 55)))
+              (weak &&
+                display &&
+                Math.abs(display.cents) > limit.current + 3) ||
+              (off &&
+                ((framePitch?.confidence ?? 0) >= 0.97 || now - prior.at > 55)))
           ) {
             latch.current = null;
           }
@@ -289,7 +333,7 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
           trail(!!keep && now - keep.at > 205);
           confirm(keep?.badge ?? null);
         }
-        if (hit && audible.current) ignoreUntil = playConfirmation(audio);
+        if (hit && audible.current) guardUntil = playConfirmation(audio);
       }, 32);
       function render() {
         const now = performance.now(),
@@ -303,7 +347,7 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
         const history = samples.current;
         const next = latest.current;
         const age = now - lastSignal;
-        const playing = ignoreUntil > 0;
+        const playing = guardUntil > 0;
         if (next && valid && age < 90) {
           const prev = smooth.current ?? next;
           const alpha = 1 - Math.exp(-Math.min(dt, 38) / 54);

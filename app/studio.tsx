@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { instruments } from "@/lib/tuning.mjs";
 import Headstock from "./headstock";
 import { Confirmation } from "./confirmation";
+import { xForCents } from "@/lib/readout.mjs";
 import { useTuner } from "./use-tuner";
 type Preview = {
   active: number;
@@ -282,9 +283,37 @@ export default function Studio({ preview }: { preview?: Preview }) {
             </section>
             <section
               className="meter text-center"
-              data-color={confirmation ? "confirmed" : r ? "warn" : "normal"}
+              data-color={
+                confirmation && r && !trailing
+                  ? "confirmed"
+                  : r
+                    ? "warn"
+                    : "normal"
+              }
+              data-zone={
+                !r || active === null
+                  ? "idle"
+                  : Math.abs(c) <= tolerance
+                    ? "inside"
+                    : Math.abs(c) <= tolerance + 10
+                      ? "close"
+                      : "far"
+              }
+              data-side={
+                !r || active === null || Math.abs(c) <= tolerance
+                  ? ""
+                  : c < 0
+                    ? "flat"
+                    : "sharp"
+              }
             >
               <div className="rail">
+                <div
+                  className="target-band"
+                  style={{ width: 2 * (xForCents(tolerance) - 50) + "%" }}
+                >
+                  <span>±{tolerance} cents</span>
+                </div>
                 <svg
                   className="trace"
                   data-rest={!r}
@@ -305,7 +334,9 @@ export default function Studio({ preview }: { preview?: Preview }) {
                         <stop
                           key={i}
                           offset={offset}
-                          stopColor={active ? "var(--mint)" : "var(--rest-ink)"}
+                          stopColor={
+                            active ? "var(--trace-ink)" : "var(--rest-ink)"
+                          }
                         />
                       ))}
                     </linearGradient>
