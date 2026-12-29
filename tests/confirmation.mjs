@@ -18,6 +18,10 @@ await Promise.all(
       });
       p.setDefaultTimeout(6500);
       await p.addInitScript(() => {
+        window.wins = 0;
+        document.addEventListener("animationstart", (event) => {
+          if (event.animationName === "confirmNote") window.wins++;
+        });
         Object.defineProperty(navigator, "mediaDevices", {
           value: {
             getUserMedia: async () => {
@@ -75,11 +79,8 @@ await Promise.all(
       await badge.waitFor();
       assert.equal(await badge.getAttribute("data-burst"),"true");
       await capture("darkwin");
-      await p.evaluate(()=>{
-        window.wins=0;
-        document.addEventListener("animationstart", e=>{if(e.animationName==="confirmNote")window.wins++});
-      });
       await p.waitForTimeout(700);
+      assert.equal(await p.evaluate(()=>window.wins),1);
       await p.evaluate(()=>{window.g.gain.value=0;window.n.gain.value=.09;});
       await p.waitForTimeout(600);
       assert.equal(await badge.count(),0);
@@ -89,7 +90,7 @@ await Promise.all(
       await p.evaluate(()=>{window.g.gain.value=.6});
       await badge.waitFor();
       assert.equal(await badge.getAttribute("data-burst"),"false");
-      assert.equal(await p.evaluate(()=>window.wins),0);
+      assert.equal(await p.evaluate(()=>window.wins),1);
       await frequency(301);
       await p.waitForTimeout(440);
       assert.equal(await badge.count(),0);
@@ -97,7 +98,7 @@ await Promise.all(
       await badge.waitFor();
       await p.waitForTimeout(140);
       await capture("darkfade");
-      assert.equal(await p.evaluate(()=>window.wins),1);
+      assert.equal(await p.evaluate(()=>window.wins),2);
       await p.evaluate(()=>document.documentElement.dataset.theme="light");
       await frequency(392);
       await p.waitForTimeout(180);
@@ -105,7 +106,7 @@ await Promise.all(
       await badge.waitFor();
       await p.waitForTimeout(140);
       await capture("lightfade");
-      assert.equal(await p.evaluate(()=>window.wins),2);
+      assert.equal(await p.evaluate(()=>window.wins),3);
       await p.emulateMedia({reducedMotion:"reduce"});
       await frequency(493.88);
       await p.waitForTimeout(800);
