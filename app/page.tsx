@@ -12,6 +12,11 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import "./landing.css";
+import "./platforms.css";
+import Platforms from "./platforms";
+import Demo from "./demo";
+import { Accordion } from "radix-ui";
+import { ChevronDown } from "lucide-react";
 const tools = [
   [
     Guitar,
@@ -103,64 +108,70 @@ export default function Landing() {
             FAQ
           </a>
           <a className="aboutlink" href="#story">
-            {t("Quem fez", "About")}
+            {t("Sobre mim", "About me")}
           </a>
           <div
             className="lang-pair"
             role="group"
             aria-label={t("Idioma", "Language")}
           >
-            {["PT", "EN"].map((v, i) => (
-              <button
-                key={v}
-                lang={i ? "en" : "pt-BR"}
-                aria-label={i ? "English" : "Português (Brasil)"}
-                aria-pressed={en === !!i}
-                onClick={() => {
-                  set(!!i);
-                  try {
-                    localStorage.setItem("pocketjam.language", i ? "en" : "pt");
-                  } catch {}
-                }}
-              >
-                {i ? (
-                  <svg
-                    viewBox="0 0 28 20"
-                    preserveAspectRatio="xMidYMid slice"
-                    aria-hidden="true"
-                  >
-                    <rect width="28" height="20" fill="white" />
-                    <path
-                      d="M0 0.77H28M0 3.85H28M0 6.92H28M0 10H28M0 13.08H28M0 16.15H28M0 19.23H28"
-                      stroke="#b22234"
-                      strokeWidth="1.54"
-                    />
-                    <rect width="12" height="10.77" fill="#3c3b6e" />
-                    <path
-                      d="M1 2H11M1 5H11M1 8H11"
-                      stroke="white"
-                      strokeDasharray="1 2"
-                    />
-                  </svg>
-                ) : (
-                  <svg
-                    viewBox="0 0 28 20"
-                    preserveAspectRatio="xMidYMid slice"
-                    aria-hidden="true"
-                  >
-                    <rect width="28" height="20" fill="#009739" />
-                    <path d="M2 10 14 2 26 10 14 18Z" fill="#ffdf00" />
-                    <circle cx="14" cy="10" r="5" fill="#002776" />
-                    <path
-                      d="M9.3 8.5Q15 8.2 18.5 12"
-                      stroke="white"
-                      fill="none"
-                    />
-                  </svg>
-                )}
-                {v}
-              </button>
-            ))}
+            {["EN", "PT"].map((v) => {
+              const i = v === "EN";
+              return (
+                <button
+                  key={v}
+                  lang={i ? "en" : "pt-BR"}
+                  aria-label={i ? "English" : "Português (Brasil)"}
+                  aria-pressed={en === i}
+                  onClick={() => {
+                    set(i);
+                    try {
+                      localStorage.setItem(
+                        "pocketjam.language",
+                        i ? "en" : "pt",
+                      );
+                    } catch {}
+                  }}
+                >
+                  {i ? (
+                    <svg
+                      viewBox="0 0 28 20"
+                      preserveAspectRatio="xMidYMid slice"
+                      aria-hidden="true"
+                    >
+                      <rect width="28" height="20" fill="white" />
+                      <path
+                        d="M0 0.77H28M0 3.85H28M0 6.92H28M0 10H28M0 13.08H28M0 16.15H28M0 19.23H28"
+                        stroke="#b22234"
+                        strokeWidth="1.54"
+                      />
+                      <rect width="12" height="10.77" fill="#3c3b6e" />
+                      <path
+                        d="M1 2H11M1 5H11M1 8H11"
+                        stroke="white"
+                        strokeDasharray="1 2"
+                      />
+                    </svg>
+                  ) : (
+                    <svg
+                      viewBox="0 0 28 20"
+                      preserveAspectRatio="xMidYMid slice"
+                      aria-hidden="true"
+                    >
+                      <rect width="28" height="20" fill="#009739" />
+                      <path d="M2 10 14 2 26 10 14 18Z" fill="#ffdf00" />
+                      <circle cx="14" cy="10" r="5" fill="#002776" />
+                      <path
+                        d="M9.3 8.5Q15 8.2 18.5 12"
+                        stroke="white"
+                        fill="none"
+                      />
+                    </svg>
+                  )}
+                  {v}
+                </button>
+              );
+            })}
           </div>
           <a href="/app">
             {open}
@@ -215,13 +226,17 @@ export default function Landing() {
               <span className="sidekeys" aria-hidden />
               <div className="glass">
                 {" "}
-                <img
-                  className="device"
-                  width="390"
-                  height="844"
-                  src={"/" + (en ? "en" : "pt") + tab + ".webp"}
-                  alt={tools[tab][en ? 2 : 1]}
-                />
+                <div className="screen">
+                  {" "}
+                  <img
+                    className="device"
+                    width="390"
+                    height="844"
+                    src={"/" + (en ? "en" : "pt") + tab + ".webp" + (tab === 0 ? "?v=24" : "")}
+                    alt={tools[tab][en ? 2 : 1]}
+                  />
+                  {tab === 0 && <Demo en={en} />}
+                </div>{" "}
               </div>
             </div>{" "}
           </div>
@@ -316,15 +331,18 @@ export default function Landing() {
         </section>
         <section id="install">
           <div>
-            <div className="kicker">
-              <Smartphone />
-              PocketJam
-            </div>
             <h2>{t("Como instalar", "How to install")}</h2>
             <p>
-              {t(
-                "Depois do primeiro acesso, use o afinador, o metrônomo e os acordes mesmo sem internet.",
-                "After your first visit, use the tuner, metronome and chords even without an internet connection.",
+              {en ? (
+                <>
+                  PocketJam runs in your browser. On your phone,{" "}
+                  <a href="/app">open PocketJam</a> and follow the steps below.
+                </>
+              ) : (
+                <>
+                  O PocketJam funciona no navegador. No celular,{" "}
+                  <a href="/app">abra o PocketJam</a> e siga os passos abaixo.
+                </>
               )}
             </p>
             {install && (
@@ -340,22 +358,7 @@ export default function Landing() {
               </button>
             )}
           </div>
-          <div className="guide">
-            <b>iPhone · Safari</b>
-            <p>
-              {t(
-                "Toque em Compartilhar e escolha Adicionar à Tela de Início. Confirme em Adicionar.",
-                "Tap Share and select Add to Home Screen. Tap Add to confirm.",
-              )}
-            </p>
-            <b>Android · Chrome</b>
-            <p>
-              {t(
-                "Abra o menu ⋮ e toque em Adicionar à tela inicial ou Instalar aplicativo. Confirme a instalação.",
-                "Open the ⋮ menu and tap Add to Home screen or Install app. Confirm installation.",
-              )}
-            </p>
-          </div>
+          <Platforms en={en} />{" "}
         </section>
 
         <section id="faq">
@@ -363,7 +366,7 @@ export default function Landing() {
             <div className="kicker">FAQ</div>
             <h2>{t("Dúvidas frequentes", "Frequently asked questions")}</h2>
           </div>
-          <div>
+          <Accordion.Root type="single" collapsible className="questions">
             {[
               [
                 t("O microfone fica gravando?", "Is my microphone recorded?"),
@@ -394,12 +397,19 @@ export default function Landing() {
                 ),
               ],
             ].map(([title, text]) => (
-              <details key={title}>
-                <summary>{title}</summary>
-                <p>{text}</p>
-              </details>
+              <Accordion.Item key={title} value={title}>
+                <Accordion.Header>
+                  <Accordion.Trigger>
+                    {title}
+                    <ChevronDown aria-hidden />
+                  </Accordion.Trigger>
+                </Accordion.Header>
+                <Accordion.Content>
+                  <p>{text}</p>
+                </Accordion.Content>
+              </Accordion.Item>
             ))}
-          </div>
+          </Accordion.Root>
         </section>
         <section id="story">
           <img
@@ -412,14 +422,24 @@ export default function Landing() {
           />
           <div>
             <div className="kicker">Daniel Pisati</div>
-            <h2>{t("Por que criei o PocketJam", "Why I built PocketJam")}</h2>
+            <h2>{t("Sobre mim", "About me")}</h2>
             <p>
               {t(
-                "Quando pego o cavaquinho, quero afinar, ligar o metrônomo e tirar uma dúvida de acorde sem perder o ritmo. Criei o PocketJam para ter tudo isso à mão.",
-                "When I pick up my cavaquinho, I want to tune up, start a metronome and check a chord without missing a beat. I built PocketJam to keep all three within reach.",
+                "Sou Daniel Pisati e estou aprendendo a tocar cavaquinho. Usava um app para afinar e outro para marcar o BPM. Abria o YouTube para tocar junto com as levadas de samba e, quando esquecia um acorde, demorava para achar a posição.",
+                "I’m Daniel Pisati, and I’m learning to play the cavaquinho. I used one app to tune and another to set the BPM. I’d open YouTube to play along with samba rhythms, then lose my place trying to find a chord shape.",
+              )}
+            </p>
+            <p>
+              {t(
+                "Criei o PocketJam para reunir tudo isso e aproveitar melhor o tempo que tenho para praticar.",
+                "I built PocketJam to bring all of that together and spend more of my practice time playing.",
               )}
             </p>
             <div className="author-links">
+              <a className="launch" href="/app">
+                {open}
+                <ArrowRight />
+              </a>
               <a
                 href="https://www.pisati.dev/"
                 target="_blank"
@@ -445,10 +465,6 @@ export default function Landing() {
                 <ArrowUpRight aria-hidden />
               </a>
             </div>
-            <a className="launch" href="/app">
-              {open}
-              <ArrowRight />
-            </a>
           </div>
         </section>
         <div className="credits">

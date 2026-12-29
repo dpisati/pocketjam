@@ -19,7 +19,7 @@ for (const engine of [chromium, webkit]) {
     await p.locator(".device").waitFor();
     await p.locator(".lang-pair button[lang=en][aria-pressed=true]").waitFor();
     assert.equal(await p.locator("html").getAttribute("lang"), "en");
-    assert.equal(await p.locator(".device").getAttribute("src"), "/en0.webp");
+    assert.equal(await p.locator(".device").getAttribute("src"), "/en0.webp?v=24");
     assert.equal(
       await p.evaluate(() => localStorage.getItem("pocketjam.language")),
       null,
@@ -29,7 +29,7 @@ for (const engine of [chromium, webkit]) {
     await p
       .locator(".lang-pair button[lang=pt-BR][aria-pressed=true]")
       .waitFor();
-    const links = p.locator("#story .author-links a");
+    const links = p.locator("#story .author-links a[target]");
     assert.deepEqual(await links.allTextContents(), ["Portfólio", "GitHub"]);
     assert.deepEqual(await links.evaluateAll((els) => els.map((a) => a.href)), [
       "https://www.pisati.dev/",
@@ -92,7 +92,7 @@ for (const engine of [chromium, webkit]) {
       );
       assert.equal(
         await p.locator(".device").getAttribute("src"),
-        "/pt" + i + ".webp",
+        "/pt" + i + ".webp" + (i === 0 ? "?v=24" : ""),
       );
     }
     await p.getByRole("button", { name: "English", exact: true }).tap();
