@@ -1,4 +1,5 @@
 "use client";
+import {preferences} from "./preferences";
 import { translator } from "./translate";
 import { flushSync } from "react-dom";
 import { useLayoutEffect, useEffect, useRef, useState } from "react";
@@ -79,7 +80,7 @@ export default function Metro({ en }: { en: boolean }) {
     live.current = next;
     set(next);
     try {
-      localStorage.setItem(key, JSON.stringify(next));
+      preferences().setItem(key, JSON.stringify(next));
     } catch {
       warn("Armazenamento indisponível. Alterações apenas nesta sessão.");
     }
@@ -112,7 +113,7 @@ export default function Metro({ en }: { en: boolean }) {
   }
   useEffect(() => {
     try {
-      const stored = JSON.parse(localStorage.getItem(key) || "null");
+      const stored = JSON.parse(preferences().getItem(key) || "null");
       if (stored) {
         // Previous versions only stored accents. Keep existing multi-beat selections.
         const migrate = (s: Setup) => {

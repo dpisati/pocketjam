@@ -89,7 +89,7 @@ await Promise.all(
         if (process.env.TRACE && engine === chromium)
           await p.locator(".gridface").screenshot({path:"/tmp/pj-"+name+".png"});
       };
-      await badge.waitFor();
+      await p.waitForFunction(() => document.querySelector(".pin .confirmation"));
       assert.equal(await badge.getAttribute("data-burst"),"true");
       await capture("darkwin");
       await p.waitForTimeout(700);
@@ -97,12 +97,13 @@ await Promise.all(
       assert.equal(await p.evaluate(()=>window.pings),1);
       await p.evaluate(()=>{window.g.gain.value=0;window.n.gain.value=.09;});
       await p.waitForTimeout(600);
-      assert.equal(await badge.count(),0);
+      assert.equal(await badge.count(),1);
+      assert.equal(await p.locator(".pin").innerText(),"");
       await p.evaluate(()=>{window.n.gain.value=0});
       await p.waitForTimeout(550);
       assert.equal(await badge.count(),0);
       await p.evaluate(()=>{window.g.gain.value=.6});
-      await badge.waitFor();
+      await p.waitForFunction(() => document.querySelector(".pin .confirmation"));
       assert.equal(await badge.getAttribute("data-burst"),"false");
       assert.equal(await p.evaluate(()=>window.wins),1);
       assert.equal(await p.evaluate(()=>window.pings),1);
@@ -110,7 +111,7 @@ await Promise.all(
       await p.waitForTimeout(440);
       assert.equal(await badge.count(),0);
       await frequency(293.66);
-      await badge.waitFor();
+      await p.waitForFunction(() => document.querySelector(".pin .confirmation"));
       await p.waitForTimeout(140);
       await capture("darkfade");
       assert.equal(await p.evaluate(()=>window.wins),2);
@@ -118,14 +119,14 @@ await Promise.all(
       await frequency(392);
       await p.waitForTimeout(180);
       assert.equal(await badge.count(),0);
-      await badge.waitFor();
+      await p.waitForFunction(() => document.querySelector(".pin .confirmation"));
       await p.waitForTimeout(140);
       await capture("lightfade");
       assert.equal(await p.evaluate(()=>window.wins),3);
       await p.emulateMedia({reducedMotion:"reduce"});
       await frequency(493.88);
       await p.waitForTimeout(800);
-      await badge.waitFor();
+      await p.waitForFunction(() => document.querySelector(".pin .confirmation"));
       assert.equal(await badge.evaluate(el=>el.getAnimations({subtree:true}).length),0);
       assert.equal(await p.evaluate(()=>window.pings),4);
       await p.getByRole("button", { name: "Settings" }).click();
@@ -133,7 +134,7 @@ await Promise.all(
       await p.getByRole("button", { name: "Close" }).click();
       await frequency(392);
       await p.waitForTimeout(820);
-      await badge.waitFor();
+      await p.waitForFunction(() => document.querySelector(".pin .confirmation"));
       assert.equal(await p.evaluate(()=>window.pings),4);
       assert.equal(await p.evaluate(()=>localStorage.getItem("pocketjam.tuningSound")),"off");
       await p.setViewportSize({width:568,height:320});
@@ -144,7 +145,7 @@ await Promise.all(
       if (await p.locator(".retry").isVisible()) await p.locator(".retry").tap();
       await p.locator("[data-mic=on]").waitFor();
       await p.evaluate(() => window.c.resume());
-      await badge.waitFor();
+      await p.waitForFunction(() => document.querySelector(".pin .confirmation"));
       assert.equal(await p.evaluate(()=>window.pings),0);
       console.log(engine.name(), "4 pings, loopback, mute reload, no noise/silence repeats, rearm, string change, reduced motion OK");
     }finally {await b.close()}

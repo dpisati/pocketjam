@@ -19,7 +19,10 @@ for (const engine of [chromium, webkit]) {
     await p.locator(".device").waitFor();
     await p.locator(".lang-pair button[lang=en][aria-pressed=true]").waitFor();
     assert.equal(await p.locator("html").getAttribute("lang"), "en");
-    assert.equal(await p.locator(".device").getAttribute("src"), "/en0.webp?v=31");
+    assert.equal(
+      await p.locator(".device").getAttribute("src"),
+      "/en0.webp?v=31",
+    );
     assert.equal(
       await p.evaluate(() => localStorage.getItem("pocketjam.language")),
       null,
@@ -75,6 +78,14 @@ for (const engine of [chromium, webkit]) {
     );
     for (let i = 0; i < 4; i++) {
       await p.locator(".preview button").nth(i).tap();
+      if (i) {
+        await p
+          .frameLocator(".live-screen")
+          .locator(".tools button[aria-pressed=true]")
+          .filter({ hasText: ["", "Metrônomo", "Acordes", "Bases"][i] })
+          .waitFor();
+        continue;
+      }
       await p.locator(".device").evaluate((i) => i.decode());
       assert.ok(
         await p.locator(".device").evaluate((i) => {
@@ -92,7 +103,7 @@ for (const engine of [chromium, webkit]) {
       );
       assert.equal(
         await p.locator(".device").getAttribute("src"),
-        "/pt" + i + ".webp" + (i === 0 ? "?v=31" : ""),
+        "/pt0.webp?v=31",
       );
     }
     await p.getByRole("button", { name: "English", exact: true }).tap();

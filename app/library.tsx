@@ -1,3 +1,4 @@
+import {preferences} from "./preferences";
 import { Choice } from "./choice";
 import { useEffect, useLayoutEffect, useState, useRef } from "react";
 import { Search, X } from "lucide-react";
@@ -159,7 +160,7 @@ export default function Library({ en }: { en: boolean }) {
   const tips = useRef<HTMLDialogElement>(null);
   function storeChoice(name: string, value: string) {
     try {
-      localStorage.setItem("pocketjam." + name, value);
+      preferences().setItem("pocketjam." + name, value);
     } catch {
       window.dispatchEvent(new Event("storage-failed"));
     }
@@ -167,16 +168,16 @@ export default function Library({ en }: { en: boolean }) {
   const [collection, collectionSet] = useState("easy");
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("pocketjam.collection");
+      const saved = preferences().getItem("pocketjam.collection");
       if (saved && ["all", "easy", "caged"].includes(saved))
         collectionSet(saved);
-      pick(JSON.parse(localStorage.getItem("pocketjam.sequence") || "{}"));
-      const tone = Number(localStorage.getItem("pocketjam.key") ?? -1);
+      pick(JSON.parse(preferences().getItem("pocketjam.sequence") || "{}"));
+      const tone = Number(preferences().getItem("pocketjam.key") ?? -1);
       if (tone >= 0 && tone < 12) loopKey(tone);
-      const chordKey = Number(localStorage.getItem("pocketjam.chordKey") ?? -1);
+      const chordKey = Number(preferences().getItem("pocketjam.chordKey") ?? -1);
       if (chordKey >= 0 && chordKey < 12) key(chordKey);
-      localStorage.removeItem("pocketjam.showAll");
-      mode(localStorage.getItem("pocketjam.loops") === "true");
+      preferences().removeItem("pocketjam.showAll");
+      mode(preferences().getItem("pocketjam.loops") === "true");
     } catch {
       window.dispatchEvent(new Event("storage-failed"));
     }

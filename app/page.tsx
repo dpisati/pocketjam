@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   ArrowUpRight,
   ArrowRight,
@@ -89,6 +89,58 @@ export default function Landing() {
       window.removeEventListener("storage", sync);
     };
   }, []);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [visited, visit] = useState(false);
+  function language(value: boolean) {
+    set(value);
+    try {
+      localStorage.setItem("pocketjam.language", value ? "en" : "pt");
+    } catch {}
+  }
+  useEffect(() => {
+    if (tab) visit(true);
+    function sync() {
+      frame.current?.contentWindow?.postMessage(
+        { type: "pj-display", tool: tab, en },
+        location.origin,
+      );
+    }
+    function receive(e: MessageEvent) {
+      if (
+        !frame.current ||
+        e.source !== frame.current.contentWindow ||
+        e.origin !== location.origin
+      )
+        return;
+      if (e.data?.type === "pj-ready") sync();
+      if (e.data?.type === "pj-language" && typeof e.data.en === "boolean")
+        language(e.data.en);
+      if (e.data?.type === "pj-tool" && [0, 1, 2, 3].includes(e.data.tool)) {
+        if (e.data.tool === 0)
+          requestAnimationFrame(() =>
+            document
+              .querySelector<HTMLButtonElement>(".demo-tabs button")
+              ?.focus({ preventScroll: true }),
+          );
+        choose(e.data.tool);
+      }
+    }
+    window.addEventListener("message", receive);
+    sync();
+    return () => window.removeEventListener("message", receive);
+  }, [tab, en, visited]);
+  useEffect(() => {
+    const child = frame.current;
+    if (!child) return;
+    const fit = () => {
+      const width = child.parentElement!.getBoundingClientRect().width;
+      child.style.transform = "scale(" + width / 330 + ")";
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(child.parentElement!);
+    fit();
+    return () => observer.disconnect();
+  }, [visited]);
   const open = t("Abrir app", "Open app");
   return (
     <div className="promo">
@@ -123,15 +175,7 @@ export default function Landing() {
                   lang={i ? "en" : "pt-BR"}
                   aria-label={i ? "English" : "Português (Brasil)"}
                   aria-pressed={en === i}
-                  onClick={() => {
-                    set(i);
-                    try {
-                      localStorage.setItem(
-                        "pocketjam.language",
-                        i ? "en" : "pt",
-                      );
-                    } catch {}
-                  }}
+                  onClick={() => language(i)}
                 >
                   {i ? (
                     <svg
@@ -186,10 +230,13 @@ export default function Landing() {
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.1"
-                d={Array.from({ length: Math.min(3, 9 - group * 3) }, (_, j) => {
+                d={Array.from(
+                  { length: Math.min(3, 9 - group * 3) },
+                  (_, j) => {
                     const i = group * 3 + j;
                     return `M-80 ${330 + i * 18} C130 ${95 - i * 15} 340 ${670 + i * 12} 585 ${325 + i * 6} S925 ${90 + i * 16} 1200 315`;
-                  }).join(" ")}
+                  },
+                ).join(" ")}
                 style={{ animationDelay: `-${group * 1.8}s` }}
               />
             ))}
@@ -234,10 +281,13 @@ export default function Landing() {
                   stroke="currentColor"
                   strokeWidth=".9"
                   style={{ animationDelay: `-${group * 2.1}s` }}
-                  d={Array.from({ length: Math.min(9, 26 - group * 9) }, (_, j) => {
-                    const i = group * 9 + j;
-                    return `M-20 ${180 + i * 3} C110 ${-160 + i * 25} 148 ${600 - i * 11} 300 205 S490 ${-80 + i * 25} 620 ${210 - i * 4}`;
-                  }).join(" ")}
+                  d={Array.from(
+                    { length: Math.min(9, 26 - group * 9) },
+                    (_, j) => {
+                      const i = group * 9 + j;
+                      return `M-20 ${180 + i * 3} C110 ${-160 + i * 25} 148 ${600 - i * 11} 300 205 S490 ${-80 + i * 25} 620 ${210 - i * 4}`;
+                    },
+                  ).join(" ")}
                 />
               ))}
             </svg>
@@ -247,14 +297,45 @@ export default function Landing() {
                 {" "}
                 <div className="screen">
                   {" "}
-                  <img
-                    className="device"
-                    width="390"
-                    height="844"
-                    src={"/" + (en ? "en" : "pt") + tab + ".webp" + (tab === 0 ? "?v=31" : "")}
-                    alt={tools[tab][en ? 2 : 1]}
-                  />
-                  {tab === 0 && <Demo en={en} />}
+                  {tab === 0 && (
+                    <>
+                      <img
+                        className="device"
+                        width="390"
+                        height="844"
+                        src={en ? "/en0.webp?v=31" : "/pt0.webp?v=31"}
+                        alt={tools[0][en ? 2 : 1]}
+                      />
+                      <Demo en={en} />
+                      <div
+                        className="demo-tabs"
+                        role="group"
+                        aria-label={t(
+                          "Ferramentas da demonstração",
+                          "Demo tools",
+                        )}
+                      >
+                        {tools.map(([, pt, english], i) => (
+                          <button
+                            key={pt}
+                            aria-label={t(pt, english)}
+                            aria-pressed={i === 0}
+                            onClick={() => choose(i)}
+                          />
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  {visited && (
+                    <iframe
+                      ref={frame}
+                      className="live-screen"
+                      hidden={!tab}
+                      src="/preview"
+                      title={t("Experimente o PocketJam", "Try PocketJam")}
+                      allow="microphone 'none'; camera 'none'"
+                    />
+                  )}
                 </div>{" "}
               </div>
             </div>{" "}

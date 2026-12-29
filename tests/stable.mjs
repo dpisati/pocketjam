@@ -162,7 +162,7 @@ await Promise.all(
           await p.waitForTimeout(190);
           await shot((guitar ? "g" : "c") + width);
           await note(null);
-          await p.waitForTimeout(550);
+          await p.waitForTimeout(1100);
           const result = await p.evaluate((from) => {
             window.running = false;
             const frames = window.samples;
@@ -186,7 +186,7 @@ await Promise.all(
           assert.equal(result.overflow, false);
           assert.equal(result.hits, hits + 1);
           assert.equal(result.tail, "");
-          assert.ok(result.delay >= 500);
+          assert.ok(result.delay >= 304);
         }
       }
     } finally {

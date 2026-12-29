@@ -1,4 +1,5 @@
 "use client";
+import { preferences } from "./preferences";
 import "./motion.css";
 import { Choice, Pair } from "./choice";
 import { translator } from "./translate";
@@ -19,7 +20,13 @@ import { instruments } from "@/lib/tuning.mjs";
 import Headstock from "./headstock";
 import { Confirmation } from "./confirmation";
 import { useTuner } from "./use-tuner";
-export default function Page() {
+type Preview = {
+  active: number;
+  en: boolean;
+  choose: (tool: number) => void;
+  language: (en: boolean) => void;
+};
+export default function Studio({ preview }: { preview?: Preview }) {
   const [light, theme] = useState(false);
   const [sound, setSound] = useState(true);
   const [precision, adjust] = useState(0);
@@ -30,21 +37,22 @@ export default function Page() {
       ?.setAttribute("content", light ? "#f6faf9" : "#101418");
   }, [light]);
   const [skill, setSkill] = useState(0);
-  const [en, setEn] = useState(true);
+  const [ownLanguage, setEn] = useState(true);
+  const en = preview?.en ?? ownLanguage;
   const [storageError, warn] = useState(false);
   const prefs = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     try {
-      if (localStorage.getItem("pocketjam.instrument") === "1")
+      if (preferences().getItem("pocketjam.instrument") === "1")
         changeInstrument(1);
-      setSound(localStorage.getItem("pocketjam.tuningSound") !== "off");
-      theme(localStorage.getItem("pocketjam.theme") === "light");
-      adjust(Number(localStorage.getItem("pocketjam.precision")) || 0);
-      const level = Number(localStorage.getItem("pocketjam.skill"));
+      setSound(preferences().getItem("pocketjam.tuningSound") !== "off");
+      theme(preferences().getItem("pocketjam.theme") === "light");
+      adjust(Number(preferences().getItem("pocketjam.precision")) || 0);
+      const level = Number(preferences().getItem("pocketjam.skill"));
       setSkill([0, 1, 2, 3].includes(level) ? level : 0);
-      const chosen = localStorage.getItem("pocketjam.target");
+      const chosen = preferences().getItem("pocketjam.target");
       const count =
-        localStorage.getItem("pocketjam.instrument") === "1" ? 6 : 4;
+        preferences().getItem("pocketjam.instrument") === "1" ? 6 : 4;
       if (
         chosen !== null &&
         Number.isInteger(+chosen) &&
@@ -53,7 +61,7 @@ export default function Page() {
       )
         select(+chosen);
 
-      setEn(localStorage.getItem("pocketjam.language") !== "pt");
+      setEn(preferences().getItem("pocketjam.language") !== "pt");
     } catch {
       warn(true);
     }
@@ -70,7 +78,12 @@ export default function Page() {
   }, [en]);
   const t = translator(en);
   const format = (n: number) => n.toFixed(1).replace(".", en ? "." : ",");
-  const [tool, switchTool] = useState(0);
+  const [ownTool, setTool] = useState(0);
+  const tool = preview?.active ?? ownTool;
+  const switchTool = preview?.choose ?? setTool;
+  useEffect(() => {
+    if (preview) prefs.current?.close();
+  }, [tool]);
   const tolerance = precision || [5, 5, 4, 2][skill];
   const metro = tool === 1;
   const {
@@ -78,6 +91,7 @@ export default function Page() {
     select,
     trace,
     confirmation,
+    trailing,
 
     reading: r,
     status,
@@ -86,11 +100,11 @@ export default function Page() {
     stop,
     instrument,
     changeInstrument,
-  } = useTuner(tool === 0, tolerance, sound);
+  } = useTuner(!preview && tool === 0, tolerance, sound);
 
   function savePref(k: string, v: string) {
     try {
-      localStorage.setItem("pocketjam." + k, v);
+      preferences().setItem("pocketjam." + k, v);
     } catch {
       warn(true);
     }
@@ -98,8 +112,8 @@ export default function Page() {
   function selectString(index: number | null) {
     select(index);
     try {
-      if (index === null) localStorage.removeItem("pocketjam.target");
-      else localStorage.setItem("pocketjam.target", String(index));
+      if (index === null) preferences().removeItem("pocketjam.target");
+      else preferences().setItem("pocketjam.target", String(index));
     } catch {
       warn(true);
     }
@@ -161,6 +175,7 @@ export default function Page() {
             ["en", "English"],
           ]}
           onChange={(v) => {
+            if (preview) return preview.language(v === "en");
             setEn(v === "en");
             savePref("language", v);
           }}
@@ -336,12 +351,13 @@ export default function Page() {
 
                 <div
                   className="pin"
+                  data-trailing={trailing}
                   style={{
                     left: trace.x + "%",
                   }}
                 >
                   {!r ? <AudioLines size={24} /> : noteName(r.hz)}
-                  {r && confirmation && (
+                  {confirmation && (
                     <Confirmation burst={confirmation === "new"} />
                   )}
                 </div>

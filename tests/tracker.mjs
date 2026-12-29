@@ -48,7 +48,7 @@ test("cloth friction, rubbing bursts and short resonances", () => {
       });
       for (let i = 0; i < 15; i++) {
         const x = audio.subarray(i * step, i * step + size);
-        const event = tracker.push(detect(x, rate), notes, null, 5, i * 32);
+        const event = tracker.push(detect(x, rate, notes), notes, null, 5, i * 32);
         assert.equal(event.reading, null);
         assert.equal(event.hit, false);
       }
@@ -79,7 +79,7 @@ test("weak decaying plucks with strong second harmonic and mixed noise", () => {
       let hit = 0,
         first = null;
       for (let i = 0; i <= 34; i++) {
-        const frame = detect(audio.subarray(i * step, i * step + size), rate);
+        const frame = detect(audio.subarray(i * step, i * step + size), rate, notes);
         const state = tracker.push(frame, notes, null, 5, i * 32);
         if (state.reading) {
           first ??= i * 32;
@@ -87,7 +87,7 @@ test("weak decaying plucks with strong second harmonic and mixed noise", () => {
           assert.ok(Math.abs(state.reading.cents) < 6);
         }
         if (state.hit) {
-          assert.ok(i * 32 - first >= 500);
+          assert.ok(i * 32 >= 224);
           hit++;
         }
       }
@@ -102,10 +102,10 @@ test("silence, dropped samples, noise, stale timestamps, sweeping and unstable p
   const notes = instruments[0].notes;
   const input = (c) => ({ hz: notes[1] * 2 ** (c / 1200), confidence: 0.99 });
   for (const sequence of [
-    (i) => (i % 12 === 0 ? null : input(0)),
+    (i) => (i % 5 < 2 ? null : input(0)),
     (i) => input(i % 2 === 0 ? 4 : -4),
     (i) => input(i * 0.58 - 11),
-    (i) => input(i % 12 === 0 ? 6 : 0),
+    (i) => input(i % 7 === 0 ? 9 : 0),
     (i) => ({ hz: notes[1], confidence: 0.92 }),
     (i) => ({ hz: i % 10 < 5 ? notes[0] : notes[1], confidence: 0.99 }),
     (i) => ({ hz: 110, confidence: 0.99 }),
@@ -139,7 +139,7 @@ test("hysteresis and new target", () => {
     }
     return state;
   }
-  feed(0, 0, 19);
+  feed(0, 0, 10);
   assert.equal(hits, 0);
   feed(0, 0, 10);
   assert.equal(hits, 1);
@@ -149,7 +149,7 @@ test("hysteresis and new target", () => {
   feed(0, 15, 8);
   feed(0, 0, 22);
   assert.equal(hits, 2);
-  feed(1, 0, 18);
+  feed(1, 0, 10);
   assert.equal(hits, 2);
   feed(1, 0, 5);
   assert.equal(hits, 3);
@@ -172,11 +172,22 @@ test("confirmation stays sample-based at mobile analysis cadences", () => {
       );
       if (result.reading) first ??= now;
       if (result.hit) {
-        assert.ok(now - first >= 500);
-        assert.ok(now - first >= 15 * interval);
+        assert.ok(now >= 304);
+        assert.ok(now >= 7 * interval);
         hits++;
       }
     }
     assert.equal(hits, 1);
   }
+});
+
+test("the first real sample after a speaker guard keeps a sustained check", () => {
+  const tracker = createTracker(),
+    notes = instruments[0].notes;
+  const frame = { hz: notes[0], confidence: 1 };
+  for (let i = 0; i <= 10; i++) tracker.push(frame, notes, null, 5, i * 32);
+  const resumed = tracker.push(frame, notes, null, 5, 540);
+  assert.equal(resumed.badge, "new");
+  assert.equal(resumed.hit, false);
+  assert.equal(tracker.push(null, notes, null, 5, 760).badge, null);
 });

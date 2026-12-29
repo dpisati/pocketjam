@@ -568,3 +568,11 @@ main .rail:has(.trace[data-rest="true"]) .pin {
     animation-play-state: paused;
   }
 }
+
+/* Fade the previous check independently of the live readout and meter. */
+@media (prefers-reduced-motion: no-preference) {
+  .pin[data-trailing="true"] .confirmation {
+    opacity: 0;
+    transition: opacity 330ms ease-in 375ms;
+  }
+}

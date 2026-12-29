@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { detect } from "@/lib/pitch.mjs";
+import { detect, measure } from "@/lib/pitch.mjs";
 import { createTracker } from "@/lib/tracker.mjs";
 import { instruments } from "@/lib/tuning.mjs";
-export const xForCents = (c: number) => 50 + (41 * c) / (32 + Math.abs(c));
+import { createReadout, xForCents } from "@/lib/readout.mjs";
 type Sample = { at: number; x: number; active: boolean };
 type Trail = {
   path: string;
@@ -79,6 +79,13 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
     limit.current = tolerance;
   }, [tolerance]);
   const [confirmation, confirm] = useState<"new" | "held" | null>(null);
+  // This latch affects the drawn check only, never the pitch or audio gate.
+  const latch = useRef<{
+    at: number;
+    index: number;
+    badge: "new" | "held";
+  } | null>(null);
+  const [trailing, trail] = useState(false);
   const [tracker] = useState(createTracker);
 
   const busy = useRef(false),
@@ -89,6 +96,8 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
     smooth = useRef<Reading | null>(null);
   function clearTrace() {
     tracker.reset();
+    latch.current = null;
+    trail(false);
     confirm(null);
     samples.current = [];
     latest.current = null;
@@ -205,6 +214,7 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
       analyser.fftSize = audio.sampleRate > 60000 ? 4096 : 2048;
       audio.createMediaStreamSource(input).connect(analyser);
       const data = new Float32Array(analyser.fftSize);
+      const filter = createReadout();
       let ignoreUntil = 0,
         lastSignal = 0,
         lastFrame = 0,
@@ -227,8 +237,11 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
         }
         const fresh = changed && clock > lastAudio && audio.state === "running";
         lastAudio = clock;
+        const framePitch = fresh
+          ? detect(data, audio.sampleRate, instruments[tuning.current].notes)
+          : null;
         const { reading, badge, hit } = tracker.push(
-          fresh ? detect(data, audio.sampleRate) : null,
+          framePitch,
           instruments[tuning.current].notes,
           target.current,
           limit.current,
@@ -236,16 +249,57 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
         );
         valid = !!reading;
         if (reading) {
-          latest.current = reading;
+          latest.current = filter(reading, now);
           lastSignal = now;
         }
-        confirm(badge);
+        const reliable =
+          reading && badge && Math.abs(reading.cents) <= limit.current + 1;
+        if (reliable) {
+          // Restoring an interrupted check must never replay the burst.
+          const visual = hit ? "new" : (latch.current?.badge ?? "held");
+          latch.current = { at: now, index: reading.index, badge: visual };
+          trail(false);
+          confirm(visual);
+        } else {
+          const prior = latch.current;
+          const notes = instruments[tuning.current].notes;
+          const raw = framePitch && measure(framePitch.hz, notes);
+          // Truncated windows at release can be several cents off.
+          // A new note cancels immediately. For marginal detections wait
+          // for corroboration on the next frame, never extend the latch.
+          const changed =
+            raw &&
+            prior &&
+            Math.abs(raw.cents) < 265 &&
+            raw.index !== prior.index;
+          const off =
+            raw &&
+            prior &&
+            raw.index === prior.index &&
+            Math.abs(raw.cents) > limit.current + 1;
+          if (
+            prior &&
+            (now - prior.at >= 940 ||
+              changed ||
+              (off && (framePitch!.confidence >= 0.97 || now - prior.at > 55)))
+          ) {
+            latch.current = null;
+          }
+          const keep = latch.current;
+          trail(!!keep && now - keep.at > 205);
+          confirm(keep?.badge ?? null);
+        }
         if (hit && audible.current) ignoreUntil = playConfirmation(audio);
       }, 32);
       function render() {
         const now = performance.now(),
           dt = now - lastFrame;
         lastFrame = now;
+        if (latch.current && now - latch.current.at >= 940) {
+          latch.current = null;
+          trail(false);
+          confirm(null);
+        }
         const history = samples.current;
         const next = latest.current;
         const age = now - lastSignal;
@@ -296,6 +350,7 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
     }
   }
   return {
+    trailing,
     confirmation,
     trace,
 
