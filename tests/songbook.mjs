@@ -1,0 +1,98 @@
+import { chromium, webkit } from "playwright";
+import assert from "node:assert/strict";
+const example = "[Cmaj7]Teste [Dm9]curto\nG7      Am7\nUm dois três";
+for (const engine of [chromium, webkit]) {
+  const browser = await engine.launch(
+    engine === chromium ? { channel: "chrome" } : {},
+  );
+  try {
+    const p = await browser.newPage({
+      isMobile: true,
+      hasTouch: true,
+      viewport: { width: 390, height: 844 },
+    });
+    p.setDefaultTimeout(4500);
+    await p.addInitScript(() =>
+      Object.defineProperty(navigator, "mediaDevices", { value: undefined }),
+    );
+    await p.goto(process.env.URL || "http://localhost:3000");
+    const tap = (name) =>
+      p.getByRole("button", { name, exact: true }).first().tap();
+    const shot = async (n) => {
+      if (process.env.TRACE && engine === chromium)
+        await p.screenshot({ path: "/tmp/pj-" + n + ".png" });
+    };
+    await tap("Configurações");
+    await tap("Claro");
+    await shot("prefs");
+    await tap("Fechar");
+    await tap("Repertório");
+    assert.equal(await p.locator(".songlist .songrow").count(), 23);
+    await tap("Filtrar");
+    await p
+      .locator('[role="menuitemradio"][data-value="' + "Cartola" + '"]')
+      .tap();
+    assert.equal(await p.locator(".songlist .songrow").count(), 4);
+    await p.locator(".favorite").first().tap();
+    await tap("Filtrar");
+    await p
+      .locator('[role="menuitemradio"][data-value="' + "favorites" + '"]')
+      .tap();
+    await p.getByLabel("Buscar músicas").fill("preciso");
+    assert.equal(await p.locator(".songrow").count(), 1);
+    await p.getByLabel("Buscar músicas").fill("outro");
+    assert.equal(await p.locator(".songrow").count(), 0);
+    await p.getByLabel("Buscar músicas").fill("");
+    await tap("Adicionar");
+    await p.getByLabel("Título", { exact: true }).fill("Exercício");
+    await p.getByLabel("Cifra", { exact: true }).fill(example);
+    await tap("Salvar");
+    const symbols = async () =>
+      p
+        .locator(".chart b")
+        .allInnerTexts()
+        .then((a) => a.filter(Boolean));
+    assert.deepEqual(await symbols(), ["C", "Dm", "G", "Am"]);
+    await tap("Original");
+    assert.deepEqual(await symbols(), ["Cmaj7", "Dm9", "G7", "Am7"]);
+    await p.setViewportSize({ width: 568, height: 320 });
+    await shot("sheet");
+    await p.setViewportSize({ width: 320, height: 568 });
+    await tap("Configurações");
+    await tap("Nível musical");
+    await p.locator('[role="menuitemradio"][data-value="' + "3" + '"]').tap();
+    await tap("Fechar");
+    await p.reload();
+    await tap("Repertório");
+    assert.equal(await p.locator("html").getAttribute("data-theme"), "light");
+    await tap("Filtrar");
+    await p
+      .locator('[role="menuitemradio"][data-value="' + "favorites" + '"]')
+      .tap();
+    assert.equal(await p.locator(".songrow").count(), 1);
+    await p.locator(".favorite").tap();
+    assert.equal(await p.locator(".songrow").count(), 0);
+    await tap("Filtrar");
+    await p.locator('[role="menuitemradio"][data-value="' + "" + '"]').tap();
+    await p.getByText("Exercício").tap();
+    await p.getByText(/simplificações/).waitFor();
+    await tap("Editar");
+    assert.equal(
+      await p.getByLabel("Cifra", { exact: true }).inputValue(),
+      example,
+    );
+    await tap("Acordes");
+    await tap("Quadradinhos");
+    await shot("lightchords");
+    await tap("Metrônomo");
+    await tap("Opções");
+    await shot("lightSlider");
+    await p.locator(".metro nav button").first().tap();
+    await shot("lightmetro");
+    await tap("Afinador");
+    await shot("lighttuner");
+    console.log(engine.name(), "tema, perfil, cifras locais OK");
+  } finally {
+    await browser.close();
+  }
+}

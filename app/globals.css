@@ -1,0 +1,470 @@
+@import "tailwindcss";
+:root {
+  --mint: #59edbd;
+  --muted: #a1abb5;
+  color-scheme: dark;
+}
+body {
+  background: #0b0e11;
+  color: #f8f8f6;
+  font-family: "Manrope Variable", sans-serif;
+}
+main {
+  max-width: 450px;
+  height: 100dvh;
+  min-height: 550px;
+  max-height: 960px;
+  padding: max(6px, env(safe-area-inset-top)) 22px
+    max(14px, env(safe-area-inset-bottom));
+  background: #101418;
+  margin-block: max(0px, calc(50dvh - 480px));
+}
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:focus-visible {
+  outline: 2px solid white;
+}
+header {
+  height: clamp(44px, 7dvh, 68px);
+  border-bottom: 1px solid #273037;
+}
+header button,
+dialog button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #c6ced6;
+}
+header > div {
+  margin-right: -10px;
+}
+h1 {
+  font-weight: 800;
+  letter-spacing: -0.65px;
+  font-size: 19px;
+}
+h2 {
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -0.55px;
+}
+small,
+.numbers {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 550;
+}
+.top {
+  margin: clamp(8px, 2.2dvh, 25px) 0;
+}
+.numbers {
+  font-variant-numeric: tabular-nums;
+}
+.numbers span {
+  margin: 0 7px;
+}
+.meter p {
+  margin-top: 1dvh;
+  font-size: 15px;
+  font-weight: 650;
+}
+.instrument {
+  flex: 1;
+  position: relative;
+  min-height: 134px;
+  background: radial-gradient(ellipse closest-side, #243237, transparent);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.wood {
+  position: absolute;
+  bottom: 0;
+  height: 97%;
+  max-height: 330px;
+  filter: drop-shadow(0 6px 9px #0008);
+}
+.string {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: clamp(54px, 8.2dvh, 72px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #1b2127;
+  border: 1px solid #39434b;
+  line-height: 1.2;
+  transform: translateY(-50%);
+}
+.string strong {
+  font-size: 20px;
+}
+.string small {
+  margin-top: 3px;
+}
+.s0,
+.s1 {
+  left: 3%;
+}
+.s2,
+.s3 {
+  right: 3%;
+}
+.s0,
+.s3 {
+  top: 68%;
+}
+.s1,
+.s2 {
+  top: 28%;
+}
+.string[aria-pressed="true"] {
+  background: #183c35;
+  box-shadow: 0 0 0 4px #59edbd15;
+}
+.string[aria-pressed="true"] {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+.string svg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: var(--mint);
+  border-radius: 50%;
+  color: black;
+}
+footer {
+  padding-top: 1.6dvh;
+  border-top: 1px solid #273037;
+}
+dialog {
+  margin: auto;
+  background: #1c2329;
+  padding: 22px;
+  border-radius: 22px;
+  width: min(90%, 380px);
+  font-size: 14px;
+}
+dialog p {
+  margin: 14px 0;
+  color: #d5dde4;
+}
+dialog::backdrop {
+  background: #000b;
+}
+.gridface {
+  position: relative;
+  background:
+    linear-gradient(90deg, #101418, transparent 20%, transparent 80%, #101418),
+    repeating-linear-gradient(transparent 0 17px, #ffffff0c 17px 19px),
+    repeating-linear-gradient(90deg, transparent 0 17px, #ffffff0c 17px 19px),
+    #0d1215;
+  background-position: center;
+  padding-bottom: 10px;
+}
+.gridface:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: -25px;
+  width: 2px;
+  background: #e7834d99;
+  left: calc(50% - 1px);
+}
+.gridface .top {
+  margin: 0;
+  height: clamp(54px, 8dvh, 80px);
+}
+.gridface .top {
+  position: relative;
+  container-type: inline-size;
+  gap: 6px;
+}
+@container (max-width:320px) {
+  .gridface .top [role="switch"] {
+    font-size: 13px;
+    gap: 5px;
+  }
+}
+@container (max-width:280px) {
+  .gridface .top [role="switch"] {
+    font-size: 11px;
+    gap: 4px;
+  }
+}
+@container (max-width:251px) {
+  .gridface .top [role="switch"] {
+    flex-direction: column;
+    justify-content: center;
+    line-height: 1;
+    gap: 2px;
+  }
+}
+.top [role="switch"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  text-transform: uppercase;
+  height: 46px;
+  color: var(--muted);
+}
+.top [role="switch"] i {
+  width: 47px;
+  height: 28px;
+  background: #414951;
+  border-radius: 20px;
+  padding: 3px;
+}
+.top [role="switch"] i:before {
+  content: "";
+  display: block;
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  background: white;
+  transition: transform 0.16s;
+}
+.top [aria-checked="true"] {
+  color: var(--mint);
+}
+.top [aria-checked="true"] i {
+  background: #19b98a;
+}
+.top [aria-checked="true"] i:before {
+  transform: translateX(19px);
+}
+.rail {
+  height: clamp(68px, 11dvh, 120px);
+  position: relative;
+}
+.pin {
+  position: absolute;
+  top: 8%;
+  transform: translateX(-50%);
+  transition: left 0.08s linear;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 3px solid var(--tint);
+  width: clamp(40px, 6.5dvh, 58px);
+  aspect-ratio: 1;
+  background: #101418;
+  font-size: 19px;
+  font-weight: 800;
+}
+.pin:after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  border: 7px solid transparent;
+  border-top: 17px solid var(--tint);
+}
+.meter {
+  --tint: white;
+}
+.meter[data-color="warn"] {
+  --tint: #ffc081;
+}
+.meter .numbers,
+.meter p {
+  position: relative;
+  width: fit-content;
+  margin: auto;
+  background: #101418e8;
+  border-radius: 14px;
+  padding: 2px 12px;
+}
+.meter .numbers {
+  font-size: 14px;
+}
+.meter p {
+  color: var(--tint);
+}
+main .instrument {
+  background: linear-gradient(#10141800, #090d10);
+  margin: 0 -10px;
+}
+main .wood {
+  max-height: 390px;
+  max-width: 54%;
+  height: 100%;
+  width: auto;
+}
+main .string {
+  background: #101418;
+  color: var(--mint);
+  border: 2px solid #364249;
+  width: clamp(48px, 16vw, 68px);
+}
+main .string[aria-pressed="true"] {
+  background: #193d34;
+  border-color: var(--mint);
+}
+main .s0,
+main .s3 {
+  top: 61%;
+}
+main footer {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 0;
+  border: 0;
+}
+main .tools {
+  border-bottom: none;
+  border-top: 1px solid #273037;
+}
+main .tools button {
+  height: 52px;
+}
+.metro nav {
+  order: -1;
+  border-top: none;
+  border-bottom: 1px solid #273037;
+  padding: 8px 0;
+}
+@media (max-height: 700px) {
+  main footer {
+    padding: 6px 0;
+    gap: 8px;
+  }
+  main .tools button {
+    height: 44px;
+  }
+  .meter p {
+    font-size: 13px;
+  }
+  .gridface {
+    padding-bottom: 3px;
+  }
+  main .string {
+    width: 47px;
+  }
+  main .string strong {
+    font-size: 16px;
+  }
+  .metro nav {
+    padding: 2px 0;
+  }
+  .metro .summary {
+    margin: 0;
+  }
+}
+.gridface .rail {
+  --diam: clamp(40px, 6.5dvh, 58px);
+  height: clamp(112px, 19dvh, 198px);
+}
+.gridface .pin {
+  top: 0;
+  transition: none;
+}
+.trace {
+  position: absolute;
+  inset: calc(var(--diam) + 12px) 0 0;
+  width: 100%;
+  height: calc(100% - var(--diam) - 12px);
+  filter: drop-shadow(0 0 4px #59edbd77);
+}
+.gridface .rail:before,
+.gridface .rail:after {
+  position: absolute;
+  bottom: 8px;
+  font-size: 22px;
+  color: #99a4ae;
+}
+.gridface .rail:before {
+  content: "♭";
+  left: 0;
+}
+.gridface .rail:after {
+  content: "♯";
+  right: 0;
+}
+main .wood {
+  width: 54%;
+  max-height: none;
+}
+main .instrument {
+  mask-image: linear-gradient(black 90%, transparent);
+}
+@media (max-height: 630px) {
+  .gridface .rail {
+    height: 99px;
+  }
+}
+
+main footer {
+  justify-content: space-between;
+  min-height: 52px;
+}
+.listening,
+.retry {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+button.retry {
+  background: #243b37;
+  color: var(--mint);
+  border-radius: 14px;
+  height: 42px;
+  font-size: 13px;
+}
+main .instrument .wood {
+  width: auto;
+  max-width: 54%;
+  height: auto;
+  max-height: 100%;
+  top: 0;
+  margin: auto;
+  mask-image: linear-gradient(black 86%, transparent);
+}
+main footer {
+  justify-content: center;
+}
+.guitar .string {
+  width: clamp(45px, 7dvh, 60px);
+}
+.guitar .s0,
+.guitar .s1,
+.guitar .s2 {
+  left: 3%;
+  right: auto;
+}
+.guitar .s3,
+.guitar .s4,
+.guitar .s5 {
+  right: 3%;
+  left: auto;
+}
+main .guitar .s0,
+main .guitar .s5 {
+  top: 70%;
+}
+main .guitar .s1,
+main .guitar .s4 {
+  top: 44%;
+}
+main .guitar .s2,
+main .guitar .s3 {
+  top: 18%;
+}
+@media (max-height: 640px) {
+  main .guitar .string {
+    width: 44px;
+  }
+  main .guitar .string strong {
+    font-size: 15px;
+  }
+  main .guitar .string small {
+    font-size: 11px;
+  }
+}

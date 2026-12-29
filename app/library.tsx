@@ -1,0 +1,496 @@
+import { Choice } from "./choice";
+import { useEffect, useState, useRef } from "react";
+import { Search, X } from "lucide-react";
+import {
+  chords,
+  roots,
+  aliases,
+  sequences,
+  families,
+  solfege,
+} from "@/lib/chords.mjs";
+import "./library.css";
+import { levels, grade, first, starters } from "@/lib/levels.mjs";
+import { caged } from "@/lib/caged.mjs";
+type Chord = (typeof chords)[number] & {
+  fingers?: number[];
+  barre?: boolean;
+  missing?: number[];
+};
+function Diagram({ c, en }: { c: Chord; en: boolean }) {
+  const base = Math.max(1, Math.max(...c.frets) - 3);
+  const fingers =
+    c.fingers ??
+    c.frets.map((f, i) =>
+      f
+        ? 1 +
+          c.frets.filter((v, j) => v && (v < f || (v === f && j < i))).length
+        : 0,
+    );
+  return (
+    <svg
+      viewBox="0 0 136 144"
+      role="img"
+      aria-label={
+        (en ? "Frets, low to high: " : "Casas da quarta à primeira: ") +
+        c.frets.join(", ") +
+        (en ? ". Fingers " : ". Dedos ") +
+        fingers.join(", ")
+      }
+    >
+      {[0, 1, 2, 3, 4].map((i) => (
+        <path
+          key={i}
+          stroke={i === 0 && base === 1 ? "#e7e4dc" : "#697984"}
+          strokeWidth={i === 0 && base === 1 ? 4 : 1}
+          d={`M31 ${25 + i * 23}h78`}
+        />
+      ))}
+      {[0, 1, 2, 3].map((i) => (
+        <text
+          key={i}
+          x="14"
+          y={40 + i * 23}
+          fill="#b6c0c8"
+          fontSize="13"
+          textAnchor="middle"
+        >
+          {base + i}
+        </text>
+      ))}
+      {c.barre && (
+        <path
+          stroke="#59edbd"
+          strokeWidth="15"
+          strokeLinecap="round"
+          d="M31 59.5H109"
+        />
+      )}
+      {c.frets.map((f, i) => {
+        const x = 31 + i * 26;
+        return (
+          <g key={i}>
+            <path
+              d={`M${x} 25v92`}
+              stroke="#a1acb5"
+              strokeWidth={1.9 - i * 0.3}
+            />
+            <circle
+              cx={x}
+              cy={f ? 36.5 + (f - base) * 23 : 12}
+              r={f ? 9.5 : 5}
+              fill={f ? "#59edbd" : "none"}
+              stroke="#59edbd"
+              strokeWidth={2}
+            />
+            {f > 0 && (!c.barre || i === 0) && (
+              <text
+                x={x}
+                y={42 + (f - base) * 23}
+                textAnchor="middle"
+                fontSize="15"
+                fontWeight="850"
+                fill="#072b23"
+              >
+                {fingers[i]}
+              </text>
+            )}
+            <text
+              x={x}
+              y="136"
+              fontSize="13"
+              fill="#c6d0d7"
+              textAnchor="middle"
+            >
+              {["D4", "G4", "B4", "D5"][i]}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+const clean = (q: string) =>
+  q
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replaceAll("♯", "#")
+    .replaceAll("♭", "b")
+    .trim();
+export default function Library({ en, skill }: { en: boolean; skill: number }) {
+  const [picked, pick] = useState<Record<string, string>>({});
+  const tips = useRef<HTMLDialogElement>(null);
+  function storeChoice(name: string, value: string) {
+    try {
+      localStorage.setItem("pocketjam." + name, value);
+    } catch {
+      window.dispatchEvent(new Event("storage-failed"));
+    }
+  }
+  const [collection, collectionSet] = useState("easy"),
+    [all, toggle] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("pocketjam.collection");
+      if (saved && ["all", "easy", "caged"].includes(saved))
+        collectionSet(saved);
+      pick(JSON.parse(localStorage.getItem("pocketjam.sequence") || "{}"));
+      const tone = Number(localStorage.getItem("pocketjam.key") ?? -1);
+      if (tone >= 0 && tone < 12) key(tone);
+      toggle(localStorage.getItem("pocketjam.showAll") === "true");
+      mode(localStorage.getItem("pocketjam.loops") === "true");
+    } catch {
+      window.dispatchEvent(new Event("storage-failed"));
+    }
+  }, []);
+  const method = collection === "caged";
+  const ceiling = all ? 3 : skill;
+  const [loops, mode] = useState(false),
+    [root, key] = useState(-1),
+    [quality, filter] = useState("*"),
+    [query, search] = useState(""),
+    [selected, show] = useState<Chord>(chords[0]);
+  const dialog = useRef<HTMLDialogElement>(null),
+    scroll = useRef<HTMLDivElement>(null);
+  const q = clean(query.replace(/7M$/, "maj7"));
+  const items = chords
+    .filter((c) => grade(c) <= ceiling)
+    .filter(
+      (c) =>
+        (root < 0 || root === c.root) &&
+        (quality === "*" || quality === c.suffix) &&
+        [c.symbol, c.pt, c.en, aliases[c.root] + c.suffix].some((s) =>
+          clean(s).includes(q),
+        ),
+    );
+
+  const available = (
+    method
+      ? caged
+      : collection === "easy"
+        ? starters
+        : sequences(Math.max(root, 0))
+  ).map((row) => ({
+    ...row,
+    grade:
+      collection === "easy"
+        ? 0
+        : method
+          ? row.score <= 16
+            ? 1
+            : row.score <= 21
+              ? 2
+              : 3
+          : Math.max(...row.items.map(grade)),
+  }));
+  const rows = available
+    .filter((row) => row.grade <= ceiling)
+    .sort((a, b) => a.grade - b.grade || a.score - b.score);
+  const row = rows.find((v) => v.pt === picked[collection]) ?? rows[0];
+  const tip =
+    row && "tip" in row ? String(en && "hint" in row ? row.hint : row.tip) : "";
+  function showAll(state: boolean) {
+    toggle(state);
+    storeChoice("showAll", String(state));
+  }
+  const featured = items.filter((c) => first.includes(c.symbol));
+  const others = items
+    .filter((c) => !first.includes(c.symbol))
+    .sort((a, b) => grade(a) - grade(b) || a.score - b.score);
+  function card(c: Chord, idx: number) {
+    return (
+      <button
+        key={c.symbol}
+        className="shape"
+        onClick={() => {
+          show(c);
+          dialog.current?.showModal();
+        }}
+      >
+        {loops && <em>{idx + 1}</em>}
+        <b>{c.symbol}</b>
+        <span>{en ? c.en : c.pt}</span>
+        <Diagram c={c} en={en} />
+        {!loops && <small>{levels[grade(c)][+en]}</small>}
+      </button>
+    );
+  }
+  return (
+    <section className={loops ? "library single" : "library"}>
+      <div className="picker">
+        {(en ? ["Chords", "Turnarounds"] : ["Acordes", "Quadradinhos"]).map(
+          (n, i) => (
+            <button
+              key={n}
+              aria-pressed={loops === !!i}
+              onClick={() => {
+                mode(!!i);
+                storeChoice("loops", String(!!i));
+                if (i && root < 0) key(0);
+                scroll.current?.scrollTo(0, 0);
+              }}
+            >
+              {n}
+            </button>
+          ),
+        )}
+      </div>
+      {!loops && (
+        <label>
+          <Search size={17} />
+          <input
+            aria-label={en ? "Find a chord" : "Buscar acorde"}
+            placeholder={
+              en ? "Search by symbol or name" : "Buscar por cifra ou nome"
+            }
+            value={query}
+            onChange={(e) => {
+              search(e.target.value);
+              scroll.current?.scrollTo(0, 0);
+            }}
+          />
+          {query && (
+            <button
+              aria-label={en ? "Clear" : "Limpar"}
+              onClick={() => search("")}
+            >
+              <X size={17} />
+            </button>
+          )}
+        </label>
+      )}
+      {loops && (
+        <div
+          className="groups"
+          role="group"
+          aria-label={en ? "Collection" : "Coleção"}
+        >
+          {["easy", "caged", "all"].map((id, i) => (
+            <button
+              key={id}
+              aria-pressed={collection === id}
+              onClick={() => {
+                collectionSet(id);
+                storeChoice("collection", id);
+              }}
+            >
+              {
+                (en
+                  ? ["First", "CAGED", "By key"]
+                  : ["Primeiros", "CAGED", "Por tom"])[i]
+              }
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="filters">
+        {loops && row && (
+          <Choice
+            className="sequence"
+            label={en ? "Sequence" : "Sequência"}
+            value={row.pt}
+            options={rows.map((r) => [r.pt, en ? r.en : r.pt])}
+            onChange={(v) => {
+              const next = { ...picked, [collection]: v };
+              pick(next);
+              storeChoice("sequence", JSON.stringify(next));
+            }}
+          />
+        )}
+        {(!loops || collection === "all") && (
+          <Choice
+            label={en ? "Key" : "Tom"}
+            value={String(loops ? Math.max(0, root) : root)}
+            options={[
+              ...(!loops
+                ? [
+                    ["-1", en ? "All keys" : "Todos os tons"] as [
+                      string,
+                      string,
+                    ],
+                  ]
+                : []),
+              ...roots.map((n, i): [string, string] => [
+                String(i),
+                n +
+                  (en
+                    ? n.length > 1
+                      ? " / " + aliases[i]
+                      : ""
+                    : " · " + solfege[i]),
+              ]),
+            ]}
+            onChange={(v) => {
+              key(+v);
+              storeChoice("key", v);
+              scroll.current?.scrollTo(0, 0);
+            }}
+          />
+        )}
+        {!loops && (
+          <Choice
+            label={en ? "Chord type" : "Família"}
+            value={quality}
+            options={[
+              ["*", en ? "All types" : "Todas as famílias"],
+              ...families.map(([suffix, pt, name]): [string, string] => [
+                suffix,
+                en ? name : pt,
+              ]),
+            ]}
+            onChange={(v) => {
+              filter(v);
+              scroll.current?.scrollTo(0, 0);
+            }}
+          />
+        )}
+      </div>
+      <div className="profile">
+        <small>
+          {loops && row
+            ? row.style + " · " + levels[row.grade][+en]
+            : (all
+                ? en
+                  ? "All levels"
+                  : "Todos os níveis"
+                : levels[skill][+en]) +
+              " · " +
+              (loops ? rows.length : items.length)}
+        </small>
+        {loops && tip && (
+          <button onClick={() => tips.current?.showModal()}>
+            {en ? "Tip" : "Dica"}
+          </button>
+        )}
+        <button
+          onClick={() => {
+            if (loops && collection === "easy" && !all) {
+              collectionSet("all");
+              storeChoice("collection", "all");
+              const k = row?.items[0].root ?? 0;
+              key(k);
+              storeChoice("key", String(k));
+            } else if (loops && all && skill === 0) {
+              collectionSet("easy");
+              storeChoice("collection", "easy");
+            }
+            showAll(!all);
+            scroll.current?.scrollTo(0, 0);
+          }}
+        >
+          {all
+            ? en
+              ? "My level"
+              : "Meu nível"
+            : en
+              ? "Show all"
+              : "Mostrar todos"}
+        </button>
+      </div>
+      <div className="results" ref={scroll}>
+        {loops ? (
+          !rows.length ? (
+            <button className="empty" onClick={() => showAll(true)}>
+              {en
+                ? "Above your level · Show all"
+                : "Acima do seu nível · Mostrar todos"}
+            </button>
+          ) : (
+            <div className="cards loopcards">{row.items.map(card)}</div>
+          )
+        ) : items.length ? (
+          <>
+            {featured.length > 0 && (
+              <>
+                <h3>{en ? "First chords" : "Primeiros acordes"}</h3>
+                <div className="cards">{featured.map(card)}</div>
+              </>
+            )}
+            {others.length > 0 && (
+              <>
+                <h3>{en ? "More shapes" : "Mais posições"}</h3>
+                <div className="cards">{others.map(card)}</div>
+              </>
+            )}
+          </>
+        ) : (
+          <button
+            className="empty"
+            onClick={() => {
+              filter("*");
+              key(-1);
+              search("");
+            }}
+          >
+            {en
+              ? "No matches. Clear filters"
+              : "Sem resultados. Limpar filtros"}
+          </button>
+        )}
+      </div>
+      <dialog ref={tips}>
+        <div className="flex items-center justify-between">
+          <h2>{en ? "Changing chords" : "Troca de acordes"}</h2>
+          <button
+            aria-label={en ? "Close" : "Fechar"}
+            onClick={() => tips.current?.close()}
+          >
+            <X />
+          </button>
+        </div>
+        <p>{tip}</p>
+      </dialog>
+      <dialog ref={dialog}>
+        <div className="flex justify-between items-center">
+          <h2>{selected.symbol}</h2>
+          <button
+            aria-label={en ? "Close" : "Fechar"}
+            onClick={() => dialog.current?.close()}
+          >
+            <X />
+          </button>
+        </div>
+        <b>{en ? selected.en : selected.pt}</b>
+        <Diagram c={selected} en={en} />
+        <strong>
+          {selected.frets
+            .map((f, i) => roots[(f + [2, 7, 11, 2][i]) % 12])
+            .join(" · ")}
+        </strong>
+        <p>
+          {en
+            ? "Left to right, strings 4 to 1. Open circles mean open strings. Press each filled dot at the fret numbered on the left."
+            : "Da esquerda para a direita, cordas 4 a 1. O círculo vazio indica corda solta. Pressione cada ponto cheio na casa indicada à esquerda."}
+        </p>
+        <p>
+          {selected.barre
+            ? en
+              ? "Barre all strings with finger 1 at fret 2."
+              : "Pestana com o indicador na segunda casa."
+            : en
+              ? "Fingers 1 to 4 run from index to little finger."
+              : "Dedos 1 a 4, do indicador ao mínimo."}
+        </p>
+        {selected.missing?.length ? (
+          <small>
+            {selected.missing[0] === 0
+              ? en
+                ? "Root omitted in this voicing."
+                : "Esta posição omite a fundamental."
+              : en
+                ? "Fifth omitted in this voicing."
+                : "Esta posição omite a quinta."}
+          </small>
+        ) : null}
+        {["9", "m9", "maj9", "7b9"].includes(selected.suffix) && (
+          <small>
+            {en
+              ? "The fifth is omitted for four strings."
+              : "A quinta foi omitida para caber nas quatro cordas."}
+          </small>
+        )}
+      </dialog>
+    </section>
+  );
+}

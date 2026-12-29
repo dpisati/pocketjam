@@ -1,0 +1,200 @@
+main:has(.songs) {
+  min-height: 0;
+}
+.songs,
+.songs form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  gap: 10px;
+  padding-block: 7px;
+}
+.songbar,
+.songsearch,
+.songlist button,
+.songfields,
+.songs .picker,
+.songbar button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.songbar button {
+  font-size: 14px;
+  min-height: 44px;
+  min-width: 36px;
+  color: var(--mint);
+  font-weight: 750;
+  justify-content: center;
+}
+.songbar div {
+  flex: 1;
+  overflow-wrap: anywhere;
+  max-height: 72px;
+  overflow: auto;
+}
+.songbar small,
+.songlist small {
+  display: block;
+}
+.songbar a {
+  font-size: 12px;
+}
+.songsearch,
+.songs textarea,
+.songfields input {
+  padding: 10px;
+  background: #1d252d;
+  border-radius: 12px;
+}
+.songsearch input,
+.songfields input {
+  min-width: 0;
+  flex: 1;
+  font-size: 16px;
+}
+.songsearch .choice {
+  max-width: 44%;
+  font-size: 13px;
+  background: #1d252d;
+}
+.songlist,
+.chart {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.songlist button {
+  width: 100%;
+  padding: 14px 4px;
+  gap: 14px;
+  text-align: left;
+  border-bottom: 1px solid #273137;
+  font-weight: 700;
+  font-size: 15px;
+}
+.songlist span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.songlist svg {
+  color: var(--mint);
+}
+.songs textarea,
+.chart {
+  font:
+    16px/1.45 ui-monospace,
+    monospace;
+}
+.songs textarea {
+  flex: 1;
+  min-height: 90px;
+  resize: none;
+}
+.songs form {
+  overflow: auto;
+}
+.songs form button:last-child {
+  background: var(--mint);
+  color: #0e2b23;
+  border-radius: 14px;
+  padding-inline: 20px;
+  margin-left: auto;
+}
+.songs button:disabled {
+  opacity: 0.5;
+}
+.chart > div {
+  display: flex;
+  flex-wrap: wrap;
+  min-height: 1.3em;
+  align-items: end;
+}
+.chart span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.chart b {
+  display: block;
+  color: var(--mint);
+  margin-top: 8px;
+}
+.chart b:not(:empty) {
+  padding-right: 1ch;
+}
+main nav.tools button {
+  flex-direction: column;
+  gap: 1px;
+  font-size: 11px;
+}
+@media (orientation: landscape) and (min-width: 500px) and (max-height: 640px) {
+  main .songs {
+    grid-area: 2/1/4/3;
+    display: grid;
+    grid-template-columns: 36% minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 7px 18px;
+  }
+  .songs .songbar {
+    grid-area: 1/1/2/2;
+  }
+  .songs > .songsearch,
+  .songs > .picker {
+    grid-area: 2/1/3/2;
+    align-self: start;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .songs > .songsearch svg {
+    display: none;
+  }
+  .songs > .songsearch .choice {
+    max-width: 100%;
+  }
+  .songs > .songlist,
+  .songs > .chart,
+  .songs > form {
+    grid-area: 1/2/3/3;
+  }
+  main .songs .songbar h2 {
+    font-size: 16px;
+  }
+  main .songs .songbar button {
+    font-size: 12px;
+  }
+  main nav.tools button {
+    font-size: 10px;
+    min-width: 0;
+  }
+}
+.songrow {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #47586766;
+}
+.songrow button {
+  border: none;
+  min-width: 0;
+}
+.songlist button.favorite {
+  flex: 0 0 44px;
+  height: 46px;
+  justify-content: center;
+  color: var(--mint);
+}
+.songrow .favorite[aria-pressed="false"] svg {
+  color: var(--muted);
+}
+.storage-warning {
+  position: fixed;
+  z-index: 10;
+  bottom: 62px;
+  max-width: min(92%, 400px);
+  padding: 12px;
+  border-radius: 12px;
+  background: #ffe8b3;
+  color: #322400;
+}

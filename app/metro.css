@@ -1,0 +1,662 @@
+.tools {
+  display: flex;
+  flex-shrink: 0;
+  border-bottom: 1px solid #283136;
+}
+.tools button {
+  width: 50%;
+  height: 44px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-bottom: 2px solid transparent;
+}
+.tools button[aria-pressed="true"] {
+  color: var(--mint);
+  border-color: currentColor;
+}
+main .instrument {
+  min-height: 92px;
+}
+main .wood {
+  max-width: 51%;
+}
+.metro {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  font-variant-numeric: tabular-nums;
+}
+.metro button,
+.metro label,
+.metro .summary,
+.summary span,
+.beats,
+.sub,
+.tempo,
+.transport,
+.metro nav,
+.metro article,
+.counter,
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.metro .summary {
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--muted);
+  margin: 1dvh 0 2dvh;
+}
+.summary button {
+  height: 44px;
+  color: var(--mint);
+  font-weight: 700;
+}
+.beats {
+  gap: 6px;
+  flex-wrap: wrap;
+  max-width: 320px;
+  align-self: center;
+}
+.beats button {
+  width: clamp(54px, 16vw, 66px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #242b32;
+  color: #bac5d0;
+  font-size: 25px;
+  font-weight: 750;
+  position: relative;
+}
+.beats button[aria-pressed="true"]:after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  width: 5px;
+  height: 5px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.beats button.current {
+  background: var(--mint);
+  color: #0f332d;
+  box-shadow: 0 0 24px #59edbd35;
+}
+.sub {
+  height: 24px;
+}
+.sub i {
+  width: 10px;
+  height: 3px;
+  background: #35424a;
+  border-radius: 3px;
+}
+.sub .lit {
+  background: var(--mint);
+}
+.tempo {
+  flex: 1;
+  min-height: 0;
+  gap: 0;
+  position: relative;
+  justify-content: space-between;
+}
+.tempo:before {
+  content: "";
+  position: absolute;
+  width: 100%;
+  height: 2px;
+  background: var(--mint);
+  opacity: 0.78;
+}
+.tempo button,
+.counter button {
+  z-index: 1;
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  background: #233530;
+  color: var(--mint);
+}
+.wheel {
+  height: 100%;
+  width: 57%;
+  background: #101418;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5%;
+  touch-action: none;
+  user-select: none;
+  cursor: ns-resize;
+  position: relative;
+  container-type: size;
+  line-height: 1;
+  font-weight: 800;
+}
+.wheel b,
+.tap b {
+  font-size: min(36cqh, 50cqw);
+  letter-spacing: -0.06em;
+  transform: scaleX(0.81) scaleY(1.18);
+}
+.wheel span {
+  font-size: min(25cqh, 36cqw);
+  transform: scaleX(0.8);
+  letter-spacing: -0.05em;
+  background: linear-gradient(transparent, #aebbc5);
+  background-clip: text;
+  color: transparent;
+}
+.wheel span:last-child {
+  background-image: linear-gradient(#aebbc5, transparent);
+}
+.caption {
+  font-size: 14px;
+  text-align: center;
+  color: var(--muted);
+  font-weight: 650;
+}
+.transport {
+  justify-content: space-between;
+  margin: clamp(12px, 4dvh, 44px) 0 2.5dvh;
+}
+.transport button {
+  width: 48px;
+  height: 48px;
+  color: #abb8c2;
+}
+.transport .start {
+  width: 56%;
+  height: clamp(48px, 7dvh, 62px);
+  font-size: 18px;
+  background: var(--mint);
+  color: #082b21;
+  font-weight: 800;
+  border-radius: 17px;
+}
+.metro nav {
+  border-top: 1px solid #273138;
+  padding-top: 10px;
+  gap: 0;
+  margin: 0 -12px;
+}
+.metro nav button {
+  flex: 1;
+  flex-direction: column;
+  min-height: 48px;
+  font-size: clamp(10px, 2.8vw, 12px);
+  font-weight: 650;
+  color: var(--muted);
+}
+.metro nav button[aria-pressed="true"],
+.metro strong {
+  color: var(--mint);
+}
+.metro h2 {
+  margin: 14px 0;
+}
+.metro .tap {
+  container-type: size;
+  flex: 1;
+  flex-direction: column;
+  color: var(--mint);
+  gap: 16px;
+  border-radius: 22px;
+  border: 1px solid #395d51;
+  background: radial-gradient(circle, #1c3731, #141c20 75%);
+}
+.tap b {
+  color: white;
+}
+.tap:active {
+  background: #275549;
+}
+.metro .list {
+  flex: 1;
+  overflow: auto;
+}
+.metro article {
+  border-bottom: 1px solid #293238;
+  padding: 12px 0;
+  gap: 0;
+}
+.metro article button {
+  min-width: 38px;
+  height: 44px;
+}
+.metro article button:first-child {
+  flex: 1;
+  font-size: 13px;
+  text-align: left;
+  justify-content: start;
+  gap: 12px;
+  height: auto;
+  overflow-wrap: anywhere;
+}
+.metro article strong {
+  min-width: 58px;
+}
+.metro article small {
+  display: block;
+  font-size: 11px;
+}
+.metro label {
+  justify-content: start;
+  color: #bcc8cd;
+  font-size: 14px;
+  font-weight: 650;
+  margin: 12px 0;
+}
+.metro .choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.metro .choices button {
+  border-radius: 12px;
+  min-height: 44px;
+  background: #242c32;
+  font-size: 12px;
+  font-weight: 650;
+  flex-direction: column;
+  padding: 7px 2px;
+}
+.metro .choices button[aria-pressed="true"] {
+  color: var(--mint);
+  background: #193c32;
+  outline: 1px solid currentColor;
+}
+.metro input {
+  width: 100%;
+  padding: 10px;
+  background: #0e1417;
+  border-radius: 12px;
+  accent-color: var(--mint);
+  font-size: 16px;
+}
+.metro input[type="range"] {
+  height: 38px;
+  padding: 0;
+}
+.metro p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 16px 0;
+}
+.counter,
+.actions {
+  justify-content: space-around;
+}
+.counter b {
+  font-size: 40px;
+}
+.actions {
+  margin-top: 16px;
+}
+.actions button {
+  height: 44px;
+  width: 46%;
+  border-radius: 12px;
+  font-weight: 700;
+}
+.actions button:last-child {
+  background: var(--mint);
+  color: #102821;
+}
+@media (max-height: 700px) {
+  .metro .summary {
+    margin: 0;
+    font-size: 12px;
+  }
+  .transport {
+    margin: 8px 0;
+  }
+  .metro nav {
+    padding-top: 5px;
+  }
+  .metro dialog {
+    padding: 12px;
+  }
+  .metro h2 {
+    margin: 6px 0;
+  }
+  .metro label {
+    margin: 6px 0;
+  }
+  .summary span {
+    gap: 3px;
+  }
+  .sub {
+    height: 16px;
+  }
+}
+@media (max-width: 365px) {
+  .metro .summary {
+    font-size: 11px;
+  }
+  .metro nav {
+    margin: 0 -8px;
+  }
+  .metro dialog .choices button {
+    font-size: 11px;
+  }
+}
+
+.beats[data-many="true"] button {
+  width: clamp(44px, 12vw, 48px);
+  font-size: 19px;
+}
+.beats[data-many="true"] {
+  gap: 4px;
+}
+.metro input.bpm-field {
+  font-size: 52px;
+  font-weight: 800;
+  text-align: center;
+  color: var(--mint);
+  border: 1px solid #47655c;
+  border-radius: 18px;
+  caret-color: var(--mint);
+  outline-color: var(--mint);
+}
+.bpm-field::selection {
+  background: #59edbd;
+  color: #102621;
+}
+.range-hint {
+  display: block;
+  text-align: center;
+  margin: 10px auto;
+}
+main:has(.metro) {
+  min-height: 0;
+}
+.metro .list {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 5px 18px;
+  margin: 0 -3px;
+  scroll-padding: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: #4c625d transparent;
+}
+.metro .choices {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.metro .choices button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.metro .choices button[aria-pressed="true"] {
+  outline: 0;
+  box-shadow: inset 0 0 0 1.5px var(--mint);
+}
+.metro .list input[type="range"] {
+  display: block;
+  width: calc(100% - 6px);
+  margin: auto;
+  min-width: 0;
+}
+.metro .list + .transport {
+  border-top: 1px solid #293239;
+  padding-top: 8px;
+  margin: 0 0 8px;
+}
+.metro nav,
+.transport,
+.tools,
+main header {
+  flex-shrink: 0;
+}
+@media (max-width: 330px) {
+  main:has(.metro) {
+    padding-inline: 10px;
+  }
+  .metro nav {
+    margin-inline: -6px;
+  }
+  .metro nav button {
+    font-size: 9px;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  .metro nav button:first-child {
+    flex: 1.2;
+  }
+  .metro .summary {
+    font-size: 10.5px;
+    gap: 2px;
+  }
+  .metro .summary button {
+    gap: 3px;
+  }
+  .metro .transport {
+    gap: 2px;
+  }
+}
+@media (max-height: 550px) {
+  main:has(.metro) {
+    padding-block: 0;
+  }
+  .metro .list + .transport {
+    margin: 0;
+    padding-block: 4px;
+  }
+  .metro .list h2 {
+    font-size: 18px;
+  }
+  .metro nav button {
+    min-height: 44px;
+    gap: 2px;
+  }
+
+  .metro .list .choices button {
+    font-size: 11px;
+  }
+  .metro .beats button {
+    max-width: 46px;
+  }
+}
+.metro nav {
+  order: -1;
+  border-top: 0;
+  border-bottom: 1px solid #273037;
+  padding: 8px 0;
+}
+@media (max-height: 700px) {
+  .metro nav {
+    padding: 2px 0;
+  }
+}
+@media (max-height: 570px) {
+  .metro .list:has(input[type="range"]) h2 {
+    display: none;
+  }
+  .metro .list label {
+    font-size: 12px;
+    margin: 4px 0;
+  }
+  .metro .list input[type="range"] {
+    height: 30px;
+  }
+}
+@keyframes tick {
+  from {
+    transform: scale(1.09);
+    box-shadow: 0 0 26px #59edbd88;
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sub .lit {
+    animation: tick 0.14s ease-out;
+  }
+}
+main .metro dialog.rhythm-dialog[open] {
+  --divider: #405057;
+  width: min(
+    426px,
+    calc(100vw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right))
+  );
+  max-width: none;
+  max-height: calc(
+    100dvh - 18px - env(safe-area-inset-bottom) - env(safe-area-inset-top)
+  );
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--divider);
+  border-radius: 22px;
+}
+[data-theme="light"] main .metro dialog.rhythm-dialog {
+  --divider: #cad8d8;
+}
+.rhythm-dialog > div:first-child {
+  padding: 7px 10px 7px 20px;
+  border-bottom: 1px solid var(--divider);
+  flex: none;
+}
+main .metro .rhythm-dialog h2 {
+  margin: 0;
+  font-size: 21px;
+}
+.rhythm-dialog form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.rhythm-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 19px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 18px;
+}
+main .metro .rhythm-content label {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  margin: 0 0 9px;
+  color: inherit;
+}
+.rhythm-content .counter {
+  justify-content: space-between;
+  border-radius: 16px;
+  background: #809ba414;
+  padding: 5px;
+}
+.rhythm-content .counter b {
+  font-size: 29px;
+  line-height: 1;
+}
+.rhythm-content .counter button {
+  border-radius: 13px;
+  width: 56px;
+  height: 44px;
+}
+main .metro .rhythm-content .choices {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+main .metro .rhythm-content .choices button {
+  width: 100%;
+  height: 58px;
+  min-height: 58px;
+  padding: 5px 2px;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 16px;
+  border-radius: 12px;
+  overflow-wrap: normal;
+}
+.rhythm-content .choices svg {
+  flex: none;
+}
+.rhythm-content .accent-editor > div {
+  gap: 8px;
+}
+.rhythm-content .accent-editor button {
+  width: 46px;
+  height: 46px;
+  font-size: 16px;
+}
+.rhythm-dialog .actions {
+  border-top: 1px solid var(--divider);
+  margin: 0;
+  padding: 12px 18px;
+  gap: 10px;
+  flex: none;
+}
+.rhythm-dialog .actions button {
+  height: 46px;
+  flex: 1;
+}
+@media (max-height: 650px) {
+  .rhythm-dialog > div:first-child {
+    padding-block: 3px;
+  }
+  .rhythm-content {
+    padding: 12px;
+    gap: 12px;
+  }
+  main .metro .rhythm-content .choices button {
+    height: 52px;
+    min-height: 52px;
+    font-size: 12px;
+  }
+  .rhythm-dialog .actions {
+    padding: 8px 12px;
+  }
+}
+@media (orientation: landscape) and (min-width: 500px) {
+  main .metro dialog.rhythm-dialog[open] {
+    width: min(
+      760px,
+      calc(
+        100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)
+      )
+    );
+  }
+  .rhythm-content {
+    grid-template-columns: minmax(165px, 32%) 1fr;
+    column-gap: 20px;
+  }
+  .rhythm-content section:nth-child(2) {
+    grid-area: 1/2/3/3;
+  }
+  .rhythm-content .accent-editor {
+    grid-column: 1;
+  }
+  main .metro .rhythm-content .choices {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  main .metro .rhythm-content .choices button {
+    height: 68px;
+    min-height: 68px;
+    font-size: 12px;
+    line-height: 15px;
+  }
+  .rhythm-content .accent-editor > div {
+    gap: 5px;
+  }
+  .rhythm-content .accent-editor button {
+    width: 44px;
+    height: 44px;
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "name": "pocketjam",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node --test tests/pitch.mjs tests/chords-test.mjs",
+    "dev": "NEXT_TELEMETRY_DISABLED=1 next dev",
+    "build": "NEXT_TELEMETRY_DISABLED=1 next build",
+    "start": "NEXT_TELEMETRY_DISABLED=1 next start",
+    "test:browser": "node tests/browser.mjs && node tests/metro.mjs && node tests/permission.mjs && node tests/catalog.mjs && node tests/rotate.mjs && node tests/songbook.mjs && node tests/mute.mjs && node tests/rhythm-ui.mjs && node tests/persist.mjs && node tests/instrument.mjs && node tests/menus.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "private": true,
+  "dependencies": {
+    "@fontsource-variable/manrope": "^6.0.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.96.0",
+    "next": "^16.5.3",
+    "radix-ui": "^1.10.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "shadcn": "^4.24.1",
+    "tailwind-merge": "^3.7.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2"
+  }
+}

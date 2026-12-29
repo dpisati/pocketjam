@@ -1,0 +1,104 @@
+import { chromium, webkit } from "playwright";
+import assert from "node:assert/strict";
+for (const engine of [chromium, webkit]) {
+  const browser = await engine.launch(
+    engine === chromium ? { channel: "chrome" } : {},
+  );
+  try {
+    const p = await browser.newPage({
+      isMobile: true,
+      hasTouch: true,
+      viewport: { width: 320, height: 568 },
+    });
+    p.setDefaultTimeout(5000);
+    await p.addInitScript(() =>
+      Object.defineProperty(navigator, "mediaDevices", { value: undefined }),
+    );
+    await p.goto(process.env.URL || "http://localhost:3000");
+    const tap = (name) =>
+      p.getByRole("button", { name, exact: true }).first().tap();
+    await tap("Acordes");
+    const counts = [];
+    for (let i = 0; i < 4; i++) {
+      await tap("Configurações");
+      await tap("Nível musical");
+      await p
+        .locator('[role="menuitemradio"][data-value="' + String(i) + '"]')
+        .tap();
+      await tap("Fechar");
+      counts.push(await p.locator(".shape").count());
+    }
+    console.log("níveis", counts);
+    assert.ok(counts.every((n, i) => !i || n > counts[i - 1]));
+    assert.equal(counts[3], 240);
+    await tap("Configurações");
+    await tap("Nível musical");
+    await p.locator('[role="menuitemradio"][data-value="' + "0" + '"]').tap();
+    await tap("Fechar");
+    await tap("Mostrar todos");
+    assert.equal(await p.locator(".shape").count(), 240);
+    await tap("Meu nível");
+    await p.getByLabel("Buscar acorde").fill("Dó maior");
+    await p.locator(".shape").first().tap();
+    await p.locator(".library dialog[open]").waitFor();
+    await tap("Fechar");
+    await tap("Quadradinhos");
+    assert.equal(await p.locator(".shape").count(), 4);
+    await tap("Mostrar todos");
+    await tap("CAGED");
+    assert.equal(await p.locator(".shape").count(), 4);
+    await tap("Por tom");
+    assert.equal(await p.locator(".shape").count(), 4);
+    await tap("CAGED");
+    await tap("Sequência");
+    await p.getByRole("menuitemradio").nth(3).tap();
+    const chosen = await p.locator(".sequence").getAttribute("data-value");
+    await p.reload();
+    await tap("Acordes");
+    await p.waitForFunction(
+      (v) =>
+        document.querySelector(".sequence")?.getAttribute("data-value") === v,
+      chosen,
+    );
+    await tap("Configurações");
+    await p.getByRole("button", { name: "English", exact: true }).tap();
+    await tap("Close");
+    for (const [width, height] of [
+      [284, 503],
+      [320, 568],
+      [390, 844],
+      [430, 932],
+    ]) {
+      await p.setViewportSize({ width, height });
+      await p.waitForTimeout(140);
+      assert.ok(
+        await p.evaluate(
+          () =>
+            document.body.scrollWidth <= innerWidth &&
+            [...document.querySelectorAll(".loopcards svg")].every(
+              (svg) =>
+                svg.getBoundingClientRect().bottom <=
+                document.querySelector(".tools").getBoundingClientRect().top +
+                  1,
+            ) &&
+            document.querySelector(".results").scrollWidth <=
+              document.querySelector(".results").clientWidth,
+        ),
+      );
+      if (process.env.TRACE && width === 390)
+        await p.screenshot({ path: "/tmp/pj-library.png" });
+    }
+    await p.reload();
+    await tap("Metronome");
+    await tap("Options");
+    await tap("Wood");
+    await tap("Tuner");
+    await p.locator(".instrument-picker").tap();
+    await p.getByRole("menuitemradio", { name: "Guitar", exact: true }).tap();
+    await tap("How to tune");
+    await p.getByText(/Turn the tuning/).waitFor();
+    console.log(engine.name(), "PT, EN, diagramas e sequências OK");
+  } finally {
+    await browser.close();
+  }
+}

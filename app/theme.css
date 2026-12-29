@@ -1,0 +1,341 @@
+.settings label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 12px;
+}
+
+.settings p {
+  font-size: 13px;
+}
+main footer {
+  justify-content: space-evenly;
+}
+.tune-tip {
+  font-size: 12px;
+}
+.tempo-tip {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--muted);
+}
+.tempo-tip button {
+  width: 44px;
+  height: 36px;
+  font-weight: 700;
+  color: var(--mint);
+}
+@media (orientation: landscape) and (max-height: 640px) {
+  dialog.settings {
+    width: min(94vw, 650px);
+    padding: 14px 18px;
+  }
+  .settings[open] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
+  }
+  .settings > div,
+  .settings p {
+    grid-column: 1/-1;
+  }
+  .settings p {
+    margin: 0;
+  }
+  .settings label {
+    margin: 3px 0;
+  }
+
+  .tempo-tip {
+    font-size: 11px;
+    gap: 2px;
+  }
+  .tune-tip {
+    font-size: 11px;
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --mint: #00694f;
+  --muted: #465c63;
+}
+[data-theme="light"] body {
+  background: #dce6e5;
+  color: #112c34;
+}
+[data-theme="light"] main,
+[data-theme="light"] dialog,
+[data-theme="light"] .metro .wheel {
+  background: #f6faf9;
+  color: #112c34;
+}
+[data-theme="light"]
+  main
+  :is(header, nav, .transport, article, .songlist button) {
+  border-color: #bdcdcd;
+}
+[data-theme="light"]
+  main
+  :is(
+    header button,
+    dialog button,
+    dialog p,
+    .list label,
+    .counter button,
+    .transport button,
+    .library article p,
+    .shape span,
+    .songsearch input,
+    .library input,
+    .metro nav button:not([aria-pressed="true"])
+  ) {
+  color: #28464e;
+}
+[data-theme="light"]
+  main
+  :is(
+    .settings .choice,
+    .library .choice,
+    .picker button,
+    .library label,
+    .songsearch,
+    .songsearch .choice,
+    .songs textarea,
+    .songfields input,
+    .metro input,
+    .choices button,
+    .beats button,
+    .empty,
+    .tempo button,
+    .counter button
+  ) {
+  background: #e1ebea;
+  color: #16383d;
+}
+[data-theme="light"]
+  main
+  :is(
+    .picker button[aria-pressed="true"],
+    .choices button[aria-pressed="true"],
+    .metro .actions button:last-child,
+    .transport .start,
+    .beats button.current,
+    .songs form button:last-child,
+    .retry
+  ) {
+  background: #00694f;
+  color: white;
+}
+[data-theme="light"] main .shape {
+  background: #fff;
+  border-color: #bccfcd;
+}
+[data-theme="light"] .library svg[role="img"] text:not([font-weight]) {
+  fill: #354f57;
+}
+[data-theme="light"] .library svg[role="img"] path:not([stroke="#59edbd"]) {
+  stroke: #617479;
+}
+[data-theme="light"] .library svg[role="img"] circle,
+[data-theme="light"] .library svg[role="img"] path[stroke="#59edbd"] {
+  stroke: #00795f;
+}
+[data-theme="light"] main .tap {
+  background: #e0efe9;
+  border-color: #86a99e;
+}
+[data-theme="light"] .tap b {
+  color: #102e34;
+}
+[data-theme="light"] .wheel span {
+  background-image: linear-gradient(#b4c4c6, #40575a);
+}
+[data-theme="light"] .wheel span:last-child {
+  background-image: linear-gradient(#40575a, #b4c4c6);
+}
+[data-theme="light"] .gridface {
+  background:
+    repeating-linear-gradient(transparent 0 17px, #2948550d 17px 19px),
+    repeating-linear-gradient(90deg, transparent 0 17px, #2948550d 17px 19px),
+    #eaf2f1;
+}
+[data-theme="light"] main .meter {
+  --tint: #11393b;
+}
+[data-theme="light"] main .meter[data-color="warn"] {
+  --tint: #943e0d;
+}
+[data-theme="light"] main :is(.pin, .meter p, .meter .numbers) {
+  background: #f6faf9;
+}
+[data-theme="light"] main .instrument {
+  background: linear-gradient(#eaf2f1, #fff);
+}
+[data-theme="light"] main .string {
+  background: white;
+  border-color: #94a9ac;
+}
+[data-theme="light"] main .string[aria-pressed="true"] {
+  background: #ccf4e5;
+  border-color: var(--mint);
+}
+[data-theme="light"] main .trace {
+  filter: none;
+}
+[data-theme="light"] main .rail:before,
+[data-theme="light"] main .rail:after {
+  color: #40575a;
+}
+[data-theme="light"] button:focus-visible {
+  outline-color: #00694f;
+}
+main .metro .list input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: calc(100% - 8px);
+  height: 46px;
+  min-height: 46px;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  margin: auto;
+  --track: #52626c;
+  --thumb: #59edbd;
+  touch-action: pan-y;
+}
+[data-theme="light"] main .metro .list input[type="range"] {
+  --track: #a1b6b6;
+  --thumb: #00694f;
+  background: transparent;
+}
+main .metro input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 5px;
+  background: linear-gradient(
+    to right,
+    var(--thumb) var(--fill),
+    var(--track) var(--fill)
+  );
+}
+main .metro input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -11px;
+  border-radius: 50%;
+  background: var(--thumb);
+  box-shadow: 0 1px 4px #0004;
+  border: 2px solid #f8fffd;
+}
+main .metro input[type="range"]::-moz-range-track {
+  height: 6px;
+  background: var(--track);
+}
+main .metro input[type="range"]::-moz-range-progress {
+  height: 6px;
+  background: var(--thumb);
+}
+main .metro input[type="range"]::-moz-range-thumb {
+  height: 24px;
+  width: 24px;
+  background: var(--thumb);
+  border-radius: 50%;
+  border: 2px solid white;
+}
+main .metro .beats {
+  gap: 9px;
+  padding: 6px;
+  max-width: 100%;
+  overflow: visible;
+}
+main .metro .beats button {
+  background: none;
+  color: var(--muted);
+  border: 2px solid var(--muted);
+  box-shadow: none;
+}
+main .metro .beats button[aria-pressed="true"] {
+  background: var(--mint);
+  color: #073327;
+  border-color: transparent;
+}
+[data-theme="light"] main .metro .beats button[aria-pressed="true"] {
+  color: white;
+}
+main .metro .beats button:after {
+  display: none;
+}
+main .metro .beats button[data-accent="true"]:after {
+  display: block;
+  content: "";
+  position: absolute;
+  top: 2px;
+  background: currentColor;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+main .metro .beats button.current {
+  outline: 2px solid #ffc075;
+  outline-offset: 3px;
+}
+[data-theme="light"] main .metro .beats button.current {
+  outline-color: #984000;
+}
+.beats button svg {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  background: #101418;
+  border-radius: 50%;
+  width: 18px;
+  height: 18px;
+  padding: 1px;
+}
+[data-theme="light"] .beats button svg {
+  background: #f6faf9;
+}
+.accent-editor {
+  grid-column: 1/-1;
+}
+.accent-editor > div {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.accent-editor button {
+  height: 40px;
+  width: 40px;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+}
+.accent-editor button[aria-pressed="true"] {
+  color: var(--mint);
+  border: 2px solid var(--mint);
+  font-weight: 800;
+}
+@media (max-width: 320px) {
+  main .metro .beats button {
+    width: clamp(44px, 16vw, 51px);
+  }
+}
+@media (orientation: landscape) and (max-height: 640px) {
+  main .metro .beats {
+    overflow: auto;
+    max-height: 100%;
+  }
+  main .metro .beats button {
+    flex-shrink: 0;
+  }
+}
+@media (max-height: 600px) {
+  main .metro .beats[data-many="true"] {
+    max-height: 110px;
+    overflow: auto;
+  }
+}

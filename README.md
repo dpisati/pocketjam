@@ -1,0 +1,39 @@
+# PocketJam
+
+Afinador de cavaquinho e violão com metrônomo em Next.js, Tailwind CSS e shadcn/ui. A análise de áudio usa Web Audio e YIN no aparelho. As frequências de referência ficam em `lib/tuning.mjs`.
+
+## Desenvolvimento
+
+Use Node 22 ou superior e execute `npm ci` e `npm run dev`. Abra http://localhost:3000. Para usar o microfone em outro aparelho, sirva por HTTPS.
+
+## Verificação
+
+- `npm test` valida o detector com sinais sintéticos.
+- Para validar o PWA, execute `npm run build` e `npm start -- -p 3100`. Abra http://localhost:3100 com rede antes de testar offline. Atualize a versão do cache em public/sw.js ao publicar mudanças.
+- Com Google Chrome instalado, execute `npx playwright install webkit` e `URL=http://localhost:3100 npm run test:browser` em outro terminal. O teste usa áudio simulado.
+
+O afinador começa a ouvir quando a página fica visível e encerra a captura ao sair ou abrir o metrônomo. Não grava áudio. O gráfico mantém 3,2 segundos de desvios em memória.
+
+O metrônomo agenda os cliques no relógio do Web Audio. Arraste a roda ou toque no BPM para digitar. Toque nas batidas para ativar ou silenciar cada tempo. Ajuste os acentos no editor de ritmo. Preferências, favoritos e os últimos 100 estudos ficam no armazenamento local do navegador.
+
+## Acordes
+
+A biblioteca calcula posições para 12 tônicas e 20 tipos de acorde. O teste reconstrói os intervalos das quatro cordas e limita o alcance a quatro casas consecutivas. O grau de dificuldade é uma estimativa pelo número de cordas pressionadas, abertura e posição. Os desenhos indicam uma digitação sugerida. As nonas sem quinta e as omissões da folha CAGED são explicadas nos detalhes.
+
+Os cinco quadradinhos CAGED seguem a referência fornecida pelo usuário. As demais sequências são exercícios harmônicos transpostos para cada tom, sem melodia ou duração. Referências didáticas incluem [Ilha, UFSC](https://periodicos.ufsc.br/index.php/ilha/article/download/2175-8034.2011v13n1-2p225/23942#page=21) e [Primeiros Acordes](https://primeirosacordes.com.br/cavaquinho-intermediario/aprenda-a-dar-um-upgrade-no-cavaquinho-apenas-usando-o-quadradinho-de-c).
+
+Em Configurações, escolha português ou inglês. A escolha fica salva neste navegador.
+
+## Perfil e repertório
+
+Configurações reúne idioma, nível, tema e tolerância. A opção Mostrar todos ignora temporariamente o filtro de dificuldade. A seleção do modo de leitura e a tolerância escolhida manualmente prevalecem sobre o perfil.
+
+O repertório traz somente metadados. Foram consultadas as listas Top Songs da Apple Music de [Zeca Pagodinho](https://music.apple.com/us/artist/zeca-pagodinho/2722877), [Martinho da Vila](https://music.apple.com/us/artist/martinho-da-vila/3735794), [Seu Jorge](https://music.apple.com/us/artist/seu-jorge/25510927), [Mart’nália](https://music.apple.com/us/artist/martn%C3%A1lia/206028985), [Fundo de Quintal](https://music.apple.com/us/artist/fundo-de-quintal/253079488) e [Cartola](https://music.apple.com/us/artist/cartola/26496483).
+
+Cole cifras entre colchetes ou em linhas acima dos versos. As cifras ficam no armazenamento do navegador, separadas por origem. Remover os dados do site também remove as cifras e preferências. O modo simplificado é uma visualização do texto salvo.
+
+### Quadradinhos
+
+A aba Primeiros reúne sete exemplos com posições baixas, incluindo Sol e Ré. CAGED mantém as cinco digitações de referência fornecidas. Por tom oferece 16 fórmulas harmônicas distintas em cada um dos 12 tons, incluindo cadências menores, dominantes secundários e variações de cor. Os 192 resultados incluem transposições. As coleções didáticas podem apresentar a mesma harmonia com outras digitações.
+
+Referências adicionais para os modelos de estudo e suas variações incluem [aula sobre o quadradinho de Sol](https://primeirosacordes.com.br/cavaquinho/cavaquinho-iniciante-60996/batida-de-pagode-no-cavaquinho), [cadências menores da Escola Toque Fácil](https://escolatoquefacilcavaco.coursify.me/courses/curso-basico-de-cavaquinho/sections/8786/contents/26280/preview) e [dominantes secundários](https://primeirosacordes.com.br/cavaquinho/dicas-de-cavaco/dominantes-secund%C3%A1rios-no-cavaquinho). A organização é didática e a dificuldade é estimada.
