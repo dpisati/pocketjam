@@ -125,11 +125,13 @@ export default function Demo({ en }: { en: boolean }) {
     const observer = new IntersectionObserver(([entry]) => {
       cancelAnimationFrame(frame);
       last = 0;
+      root.toggleAttribute("data-running", entry.isIntersecting);
       if (entry.isIntersecting) frame = requestAnimationFrame(animate);
     });
     observer.observe(root);
     return () => {
       observer.disconnect();
+      root.removeAttribute("data-running");
       cancelAnimationFrame(frame);
     };
   }, [en, reduced, paused]);
@@ -138,7 +140,7 @@ export default function Demo({ en }: { en: boolean }) {
       <svg
         className="tuning-demo"
         ref={svg}
-        viewBox="0 0 390 844"
+        viewBox="0 120 390 290"
         aria-hidden="true"
       >
         <defs>

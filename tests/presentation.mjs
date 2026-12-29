@@ -37,10 +37,13 @@ for (const engine of [chromium, webkit]) {
         await find(locator).screenshot({ path: "/tmp/pj-" + name + ".png" });
     };
     const waves = () =>
-      page.locator(".backlines path, .soundscape path").evaluateAll((paths) =>
-        paths.map((p) => getComputedStyle(p).transform)
-      );
+      page
+        .locator(".wave-layer")
+        .evaluateAll((paths) =>
+          paths.map((p) => getComputedStyle(p).transform),
+        );
     const initialWaves = await waves();
+    assert.equal(initialWaves.length, 6);
     const start = await reading(),
       before = await path();
     await shot(".phone", "phoneA");
@@ -59,6 +62,20 @@ for (const engine of [chromium, webkit]) {
     await find(".demo-control").tap();
     await page.waitForTimeout(230);
     assert.notEqual(stopped, await path());
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    await page.waitForSelector(".tuning-demo[data-running]", {
+      state: "detached",
+    });
+    await page.evaluate(() =>
+      Promise.all(document.getAnimations().map((a) => a.ready)),
+    );
+    const idle = await waves();
+    const hiddenPath = await path();
+    await page.waitForTimeout(200);
+    assert.deepEqual(await waves(), idle);
+    assert.equal(hiddenPath, await path());
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForSelector(".tuning-demo[data-running]");
     await page.emulateMedia({ reducedMotion: "reduce" });
     await find(".demo-control").waitFor({ state: "detached" });
     assert.ok((await waves()).every((m) => m === "none"));
@@ -99,6 +116,13 @@ for (const engine of [chromium, webkit]) {
           const box = document
             .querySelector(".author-links")
             .getBoundingClientRect();
+          // The sticky glass pseudo-element intentionally spans the viewport.
+          // Check the visible navigation controls independently of its bleed.
+          const nav = document.querySelector(".topline");
+          const bounds = nav.getBoundingClientRect();
+          const controls = [...nav.children]
+            .map((el) => el.getBoundingClientRect())
+            .filter((r) => r.width);
           return [
             links.every(
               (a) =>
@@ -106,8 +130,13 @@ for (const engine of [chromium, webkit]) {
                 Math.abs(a.getBoundingClientRect().top - box.top) < 1 &&
                 a.getBoundingClientRect().right <= box.right + 1,
             ),
-            document.querySelector(".topline").scrollWidth <=
-              document.querySelector(".topline").clientWidth + 1,
+            bounds.top === 0 &&
+              controls.every(
+                (r, i) =>
+                  r.left >= (i ? controls[i - 1].right : bounds.left) - 1 &&
+                  r.right <= bounds.right + 1 &&
+                  r.bottom <= bounds.bottom + 1,
+              ),
             [...document.querySelectorAll(".platforms article")].every(
               (el) => el.scrollWidth <= el.clientWidth + 1,
             ),
@@ -121,7 +150,9 @@ for (const engine of [chromium, webkit]) {
           await shot(".topline", "top" + lang + width);
           await shot("#install", "install" + lang + width);
           await find("#story img").scrollIntoViewIfNeeded();
-          await page.waitForFunction(() => document.querySelector("#story img")?.naturalWidth > 0);
+          await page.waitForFunction(
+            () => document.querySelector("#story img")?.naturalWidth > 0,
+          );
           await find("#story img").evaluate((i) => i.decode());
           await shot("#story", "story" + lang + width);
         }

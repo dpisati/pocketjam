@@ -167,14 +167,15 @@ html:has(.promo) {
   width: 150%;
   height: auto;
   z-index: -1;
-  color: #52d9b484;
-  mask-image: linear-gradient(
-    90deg,
-    transparent,
-    black 23%,
-    black 78%,
-    transparent
-  );
+  aspect-ratio: 600 / 420;
+}
+.promo .wave-layer,
+.promo .wave-layer svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: none;
 }
 
 .promo .phone {
@@ -617,13 +618,16 @@ html:has(.promo) {
 }
 .promo .screen .tuning-demo {
   position: absolute;
-  inset: 0;
+  /* Composite just the moving part of the screen, not the device image. */
+  top: calc(120 / 844 * 100%);
+  left: 0;
   width: 100%;
-  height: 100%;
+  height: calc(290 / 844 * 100%);
   text-anchor: middle;
   pointer-events: none;
   --note: #ffc081;
 }
+.tuning-demo[data-running] { will-change: transform; }
 .tuning-demo .confirmation[data-burst="false"] { visibility: hidden; }
 .tuning-demo text { font-variant-numeric: tabular-nums; }
 .promo .screen .tuning-demo { transition: none; }
@@ -667,7 +671,7 @@ html:has(.promo) {
   height: auto;
   color: #62f5bf;
   opacity: 0.065;
-  mask-image: linear-gradient(90deg, transparent, #0005 20%, black 52%, transparent);
+  aspect-ratio: 1100 / 400;
 }
 .promo .preview { position: relative; }
 @keyframes drift {
@@ -680,7 +684,7 @@ html:has(.promo) {
   34% { transform: translate(12px, -48px) skewY(2deg); }
   70% { transform: translate(42px, 28px) skewY(1deg); }
 }
-.promo .showcase:not(:has([data-paused="false"])) :is(.backlines path, .soundscape, .soundscape path) {
+.promo .showcase:not(:has(.tuning-demo[data-running])) :is(.soundscape, .wave-layer) {
   animation-play-state: paused;
 }
 @media (max-width: 760px) {
@@ -799,17 +803,17 @@ html:has(.promo) {
   .promo .questions [role="region"][data-state="closed"] {
     animation: answerOut 0.2s ease-in;
   }
-  .promo :is(.backlines, .soundscape) path {
+  .promo .wave-layer {
     transform-origin: center;
     animation: drift 7s ease-in-out infinite;
   }
-  .promo .backlines path { animation-name: current; animation-duration: 10s; }
-  .promo .soundscape path:nth-child(2),
-  .promo .backlines path:nth-child(2) {
+  .promo .backlines .wave-layer { animation-name: current; animation-duration: 10s; }
+  .promo .soundscape .wave-layer:nth-child(2),
+  .promo .backlines .wave-layer:nth-child(2) {
     animation-direction: reverse;
     animation-duration: 8.5s;
   }
-  .promo .soundscape path:nth-child(3) { animation-duration: 6s; }
+  .promo .soundscape .wave-layer:nth-child(3) { animation-duration: 6s; }
   .promo .soundscape {
     animation: soundBreath 5s ease-in-out infinite alternate;
   }

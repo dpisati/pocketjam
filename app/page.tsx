@@ -47,6 +47,68 @@ const tools = [
     "Choose from ten samba backing tracks on YouTube, from 60 to 110 BPM. Check the tempo and channel before opening a video.",
   ],
 ] as const;
+// Keep each wave group as a static texture. Animating individual SVG paths
+// would force layout on every frame, even while reading the sections below.
+function Waves({ background = false }) {
+  const kind = background ? "backlines" : "soundscape";
+  const count = background ? 3 : 9;
+  return (
+    <div className={kind} aria-hidden="true">
+      {[0, 1, 2].map((group) => {
+        const id = kind + group;
+        return (
+          <div
+            key={id}
+            className="wave-layer"
+            style={{ animationDelay: `-${group * (background ? 1.8 : 2.1)}s` }}
+          >
+            <svg viewBox={background ? "0 100 1100 400" : "0 0 600 420"}>
+              <defs>
+                <linearGradient
+                  id={id}
+                  gradientUnits="userSpaceOnUse"
+                  x2={background ? 1100 : 600}
+                >
+                  <stop stopColor="currentColor" stopOpacity="0" />
+                  <stop
+                    offset={background ? ".2" : ".23"}
+                    stopColor="currentColor"
+                    stopOpacity={background ? ".33" : "1"}
+                  />
+                  <stop
+                    offset={background ? ".52" : ".78"}
+                    stopColor="currentColor"
+                  />
+                  <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <path
+                fill="none"
+                stroke={`url(#${id})`}
+                strokeWidth={background ? 1.1 : 0.9}
+                d={Array.from(
+                  {
+                    length: Math.min(
+                      count,
+                      (background ? 9 : 26) - group * count,
+                    ),
+                  },
+                  (_, j) => {
+                    const i = group * count + j;
+                    return background
+                      ? `M-80 ${330 + i * 18} C130 ${95 - i * 15} 340 ${670 + i * 12} 585 ${325 + i * 6} S925 ${90 + i * 16} 1200 315`
+                      : `M-20 ${180 + i * 3} C110 ${-160 + i * 25} 148 ${600 - i * 11} 300 205 S490 ${-80 + i * 25} 620 ${210 - i * 4}`;
+                  },
+                ).join(" ")}
+              />
+            </svg>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 type Install = Event & { prompt: () => Promise<void> };
 export default function Landing() {
   const [en, set] = useState(true),
@@ -223,24 +285,7 @@ export default function Landing() {
           </a>
         </div>
         <div className="showcase">
-          <svg className="backlines" viewBox="0 0 1100 600" aria-hidden="true">
-            {Array.from({ length: 3 }, (_, group) => (
-              <path
-                key={group}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.1"
-                d={Array.from(
-                  { length: Math.min(3, 9 - group * 3) },
-                  (_, j) => {
-                    const i = group * 3 + j;
-                    return `M-80 ${330 + i * 18} C130 ${95 - i * 15} 340 ${670 + i * 12} 585 ${325 + i * 6} S925 ${90 + i * 16} 1200 315`;
-                  },
-                ).join(" ")}
-                style={{ animationDelay: `-${group * 1.8}s` }}
-              />
-            ))}
-          </svg>
+          <Waves background />
           <div className="intro">
             <div className="kicker">
               <i />
@@ -269,28 +314,7 @@ export default function Landing() {
             </div>
           </div>
           <div className="stage">
-            <svg
-              className="soundscape"
-              aria-hidden="true"
-              viewBox="0 0 600 420"
-            >
-              {Array.from({ length: 3 }, (_, group) => (
-                <path
-                  key={group}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth=".9"
-                  style={{ animationDelay: `-${group * 2.1}s` }}
-                  d={Array.from(
-                    { length: Math.min(9, 26 - group * 9) },
-                    (_, j) => {
-                      const i = group * 9 + j;
-                      return `M-20 ${180 + i * 3} C110 ${-160 + i * 25} 148 ${600 - i * 11} 300 205 S490 ${-80 + i * 25} 620 ${210 - i * 4}`;
-                    },
-                  ).join(" ")}
-                />
-              ))}
-            </svg>
+            <Waves />
             <div className="phone">
               <span className="sidekeys" aria-hidden />
               <div className="glass">
