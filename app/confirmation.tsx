@@ -18,7 +18,7 @@ export function Confirmation({ demo = false, burst = false }) {
     </>
   );
   return demo ? (
-    <g transform="translate(30 -1)" className="confirmation" data-burst={burst}>
+    <g transform="translate(28.64 0)" className="confirmation" data-burst={burst}>
       {art}
     </g>
   ) : (

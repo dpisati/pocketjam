@@ -360,17 +360,19 @@ main .tools button {
 }
 .gridface .rail {
   --diam: clamp(40px, 6.5dvh, 58px);
+  --pin-offset: min(clamp(28px, 18%, 44px), calc((100% - var(--diam) - 12px) / 2));
+  --trace-top: calc(var(--pin-offset) + var(--diam) + 12px);
   height: clamp(130px, 25dvh, 246px);
 }
 .gridface .pin {
-  top: 0;
+  top: var(--pin-offset);
   transition: none;
 }
 .trace {
   position: absolute;
-  inset: calc(var(--diam) + 12px) 0 0;
+  inset: var(--trace-top) 0 0;
   width: 100%;
-  height: calc(100% - var(--diam) - 12px);
+  height: calc(100% - var(--trace-top));
   --rest-ink: #95a6b2;
   filter: drop-shadow(0 0 2.5px #59edbd88);
   transition: filter 0.18s;

@@ -251,7 +251,7 @@ export default function Landing() {
                     className="device"
                     width="390"
                     height="844"
-                    src={"/" + (en ? "en" : "pt") + tab + ".webp" + (tab === 0 ? "?v=24" : "")}
+                    src={"/" + (en ? "en" : "pt") + tab + ".webp" + (tab === 0 ? "?v=31" : "")}
                     alt={tools[tab][en ? 2 : 1]}
                   />
                   {tab === 0 && <Demo en={en} />}

@@ -30,6 +30,14 @@ function cents(t: number) {
     (0.22 + 0.008 * Math.abs(base)) * Math.sin((time * Math.PI * 6) / 9.4)
   );
 }
+// CSS pixels from the 390 × 844 tuner capture. Keep the SVG in these
+// coordinates and scale it with the screenshot, never with the outer phone.
+const pinY = 202.56,
+  traceTop = 241.98,
+  traceBottom = 368.89;
+function markerAt(t: number) {
+  return "translate(" + position(t).toFixed(2) + " " + pinY + ")";
+}
 function position(t: number) {
   const c = cents(t);
   return 195 + (148.42 * c) / (32 + Math.abs(c));
@@ -37,30 +45,35 @@ function position(t: number) {
 function trail(t: number) {
   const points = [];
   for (let i = 84; i >= 0; i--)
-    points.push((i === 84 ? "M" : "L") + position(t - (i * 3.2) / 84).toFixed(2) + " " + (199 + i * 2));
+    points.push(
+      (i === 84 ? "M" : "L") +
+        position(t - (i * 3.2) / 84).toFixed(2) +
+        " " +
+        (traceTop + ((traceBottom - traceTop) * i) / 84).toFixed(2),
+    );
   return points.join(" ");
 }
 
 function reading(c: number, en: boolean) {
   const f = (392 * 2 ** (c / 1200)).toFixed(1);
   const delta = Math.round(c);
-  return (en ? f : f.replace(".", ",")) + " Hz · " + (delta > 0 ? "+" : "") +
-    delta + " cents · " + (en ? "Target" : "Alvo") + " G4";
+  return (
+    (en ? f : f.replace(".", ",")) +
+    " Hz · " +
+    (delta > 0 ? "+" : "") +
+    delta +
+    " cents · " +
+    (en ? "Target" : "Alvo") +
+    " G4"
+  );
 }
 
-// A transient crossing is not a successful tuning. Keep one neutral prompt
-// through the fine adjustments, then confirm once per settled gesture.
 const confirmedAt = 3.95;
 function inTune(t: number) {
   return t >= confirmedAt && t < 8.36;
 }
-function prompt(t: number, en: boolean) {
-  if (inTune(t)) return en ? "In tune!" : "No tom!";
-  if (t >= 1.75 && t < confirmedAt) return en ? "Fine-tune slowly" : "Ajuste aos poucos";
-  return en ? "Tighten the string ↑" : "Aperte a corda ↑";
-}
 const initialTrail = trail(0);
-const initialMarker = "translate(" + position(0).toFixed(2) + " 160.5)";
+const initialMarker = markerAt(0);
 
 export default function Demo({ en }: { en: boolean }) {
   const svg = useRef<SVGSVGElement>(null);
@@ -79,12 +92,11 @@ export default function Demo({ en }: { en: boolean }) {
     const root = svg.current!;
     const path = root.querySelector("path")!,
       marker = root.querySelector("g")!,
-      numbers = root.querySelector(".demo-data")!,
-      tip = root.querySelector(".demo-tip")!;
+      numbers = root.querySelector(".demo-data")!;
     const badge = root.querySelector(".confirmation")!;
     let lastRead = -1;
     function render(t: number) {
-      marker.setAttribute("transform", "translate(" + position(t).toFixed(2) + " 160.5)");
+      marker.setAttribute("transform", markerAt(t));
       path.setAttribute("d", trail(t));
       const settled = inTune(t);
       if (badge.getAttribute("data-burst") !== String(settled)) {
@@ -96,17 +108,17 @@ export default function Demo({ en }: { en: boolean }) {
         const label = reading(cents(t), en);
         if (numbers.textContent !== label) numbers.textContent = label;
       }
-      const guide = prompt(t, en);
-      if (tip.textContent !== guide) tip.textContent = guide;
     }
     if (reduced === null) return;
     render(reduced ? 6.2 : time.current);
     if (reduced || paused) return;
-    let frame = 0, last = 0;
+    let frame = 0,
+      last = 0;
     const animate = (now: number) => {
       frame = requestAnimationFrame(animate);
       if (last && now - last < 31) return;
-      if (last) time.current = (time.current + Math.min(60, now - last) / 1000) % 9.4;
+      if (last)
+        time.current = (time.current + Math.min(60, now - last) / 1000) % 9.4;
       last = now;
       render(time.current);
     };
@@ -134,8 +146,8 @@ export default function Demo({ en }: { en: boolean }) {
             id="demo-fade"
             x1="0"
             x2="0"
-            y1="199"
-            y2="367"
+            y1={traceTop}
+            y2={traceBottom}
             gradientUnits="userSpaceOnUse"
           >
             <stop stopColor="#59edbd" />
@@ -146,48 +158,47 @@ export default function Demo({ en }: { en: boolean }) {
           fill="none"
           d={initialTrail}
           stroke="url(#demo-fade)"
-          strokeWidth="3.2"
+          strokeWidth="2.7"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
         <g transform={initialMarker}>
-          <polygon points="-8,25 8,25 0,42" fill="var(--note)" />
-          <circle r="26" fill="#101418" stroke="var(--note)" strokeWidth="3" />
+          <polygon points="-7,24.43 7,24.43 0,41.43" fill="var(--note)" />
+          <circle
+            r="25.93"
+            fill="#101418"
+            stroke="var(--note)"
+            strokeWidth="3"
+          />
           <text y="7" fill="white" fontSize="19" fontWeight="800">
             G4
           </text>
           <Confirmation demo />
         </g>
-        <rect x="61" y="369" width="268" height="25" rx="12" fill="#101418" />
+        <rect
+          x="14"
+          y="374.91"
+          width="362"
+          height="24"
+          rx="12"
+          fill="#101418"
+          fillOpacity=".91"
+        />
         <text
           className="demo-data"
           x="195"
-          y="387"
+          y="392"
           fontSize="14"
           fill="#b5c2ca"
-          fontWeight="650"
-        >{reading(cents(0), en)}</text>
-        <rect x="101" y="407" width="188" height="24" rx="12" fill="#101418" />
-        <text
-          className="demo-tip"
-          x="195"
-          y="424"
-          fontSize="15"
-          fill="var(--note)"
-          fontWeight="750"
-        >{prompt(0, en)}</text>
-        <circle
-          cx="46"
-          cy="541"
-          r="30"
-          fill="#59edbd18"
-          stroke="#59edbd"
-          strokeWidth="2"
-        />
+          fontWeight="550"
+        >
+          {reading(cents(0), en)}
+        </text>
       </svg>
       {reduced === false && (
         <button
-          className="demo-control" data-paused={paused}
+          className="demo-control"
+          data-paused={paused}
           onClick={() => pause(!paused)}
           aria-label={
             paused

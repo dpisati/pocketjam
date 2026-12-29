@@ -19,7 +19,7 @@ export const metadata = {
       "Tuner, metronome, chord diagrams and links to samba backing tracks on YouTube.",
     images: [
       {
-        url: "/share.png",
+        url: "/share.png?v=31",
         width: 1200,
         height: 630,
         alt: "PocketJam • Cavaquinho tuner",
@@ -30,7 +30,7 @@ export const metadata = {
     card: "summary_large_image",
     title: "PocketJam",
     description: "Four music practice tools for your phone.",
-    images: ["/share.png"],
+    images: ["/share.png?v=31"],
   },
   manifest: "/manifest.webmanifest",
   icons: {
