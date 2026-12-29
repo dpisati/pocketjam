@@ -110,8 +110,6 @@ export default function Page() {
   const active =
       manual === -1 || r?.index === -1 ? null : (manual ?? r?.index ?? null),
     c = r?.cents ?? 0,
-    ok = Math.abs(c) <= tolerance,
-    on = status === "on",
     waiting = status === "asking";
   return (
     <main className="mx-auto flex flex-col">
@@ -269,7 +267,7 @@ export default function Page() {
             </section>
             <section
               className="meter text-center"
-              data-color={r && !ok ? "warn" : "normal"}
+              data-color={confirmation ? "confirmed" : r ? "warn" : "normal"}
             >
               <div className="rail">
                 <svg
@@ -343,7 +341,9 @@ export default function Page() {
                   }}
                 >
                   {!r ? <AudioLines size={24} /> : noteName(r.hz)}
-                  {r && confirmation && <Confirmation burst={confirmation === "new"} />}
+                  {r && confirmation && (
+                    <Confirmation burst={confirmation === "new"} />
+                  )}
                 </div>
               </div>
               <div className="numbers">
@@ -352,33 +352,21 @@ export default function Page() {
                   ? (c >= 0.5 ? "+" : "") + Math.round(c)
                   : "—"}{" "}
                 cents
-                {active !== null && (
-                  <>
-                    {" "}
-                    · {en ? "Target" : "Alvo"} {labels[active]}
-                  </>
-                )}
+                {" · "}
+                {en ? "Target" : "Alvo"}{" "}
+                {active === null ? "—" : labels[active]}
               </div>
-              <p role="status">
-                {t(error) ||
-                  (waiting
-                    ? t("Permita o acesso ao microfone")
-                    : !on
-                      ? t("Preparando microfone…")
-                      : manual === -1
-                        ? t("Selecione uma corda")
-                        : r?.index === -1
-                          ? t("Fora da faixa do instrumento")
-                          : !r
-                            ? manual === null
-                              ? t("Toque uma corda solta")
-                              : `${en ? "Play string " + (notes.length - manual) : "Toque a " + (notes.length - manual) + "ª corda"} · ${format(notes[manual])} Hz`
-                            : ok
-                              ? t("No tom!")
-                              : c < 0
-                                ? t("Aperte a corda ↑")
-                                : t("Afrouxe a corda ↓"))}
-              </p>
+              {(error || waiting) && (
+                <div className="mic-overlay" role="status">
+                  {t(error || "Permita o acesso ao microfone")}
+                  {error && (
+                    <Button className="retry" onClick={start}>
+                      <Mic />
+                      {t("Tentar novamente")}
+                    </Button>
+                  )}
+                </div>
+              )}
             </section>
           </div>
           <section className={instrument ? "instrument guitar" : "instrument"}>
@@ -400,14 +388,6 @@ export default function Page() {
               </button>
             ))}
           </section>
-          {error && (
-            <footer>
-              <Button className="retry" onClick={start}>
-                <Mic />
-                {t("Tentar novamente")}
-              </Button>
-            </footer>
-          )}
           <dialog ref={dialog}>
             <div className="flex items-center justify-between">
               <h2>{t("Como afinar")}</h2>

@@ -61,7 +61,7 @@ await Promise.all(
       console.log(
         engine.name(),
         "start",
-        await p.locator(".meter p").innerText(),
+        await p.locator(".gridface").getAttribute("data-mic"),
       );
       if (await p.locator(".retry").isVisible())
         await p.locator(".retry").tap();

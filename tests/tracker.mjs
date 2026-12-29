@@ -1,0 +1,182 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { detect } from "../lib/pitch.mjs";
+import { createTracker } from "../lib/tracker.mjs";
+import { instruments } from "../lib/tuning.mjs";
+
+let seed = 901;
+const random = () =>
+  (2 * (seed = (seed * 16807) % 2147483647)) / 2147483647 - 1;
+const rate = 48000,
+  step = 1536,
+  size = 2048;
+
+test("cloth friction, rubbing bursts and short resonances", () => {
+  // Using the same seed and windows, 530059b returned pitches in 110/120
+  // trials (532 of 1,800 frames). Reject them before updating the dial.
+  let total = 0;
+  for (const { notes } of instruments)
+    for (let k = 0; k < 60; k++) {
+      const tracker = createTracker();
+      const f = notes[k % notes.length] * (1 + 0.03 * random());
+      const duration = 0.045 + (0.045 * (k % 6)) / 5;
+      let low = 0,
+        high = 0,
+        slow = 0;
+      const audio = Float32Array.from({ length: step * 14 + size }, (_, i) => {
+        const t = i / rate,
+          noise = random();
+        low = 0.91 * low + 0.09 * noise;
+        slow = 0.986 * slow + 0.014 * random();
+        const scrape = noise - high;
+        high = noise;
+        const envelope = Math.max(0, Math.sin(2 * Math.PI * 7 * t)) ** 4;
+        let y =
+          0.08 * slow + 0.015 * low + envelope * (0.048 * low + 0.012 * scrape);
+        for (const at of [0.075, 0.265]) {
+          const u = t - at;
+          if (u >= 0 && u < duration) {
+            const phase = 2 * Math.PI * (f * u + 15 * random() * 0.0001);
+            y +=
+              Math.sin((Math.PI * u) / duration) ** 0.55 *
+              (0.125 * Math.sin(phase) +
+                0.018 * low +
+                0.04 * Math.sin(phase * 2));
+          }
+        }
+        return y;
+      });
+      for (let i = 0; i < 15; i++) {
+        const x = audio.subarray(i * step, i * step + size);
+        const event = tracker.push(detect(x, rate), notes, null, 5, i * 32);
+        assert.equal(event.reading, null);
+        assert.equal(event.hit, false);
+      }
+      total++;
+    }
+  assert.equal(total, 120);
+});
+
+test("weak decaying plucks with strong second harmonic and mixed noise", () => {
+  let confirmed = 0;
+  for (const { notes } of instruments)
+    for (const [index, hz] of notes.entries()) {
+      const tracker = createTracker();
+      const audio = Float32Array.from({ length: step * 34 + size }, (_, i) => {
+        const t = i / rate,
+          a = 2 * Math.PI * hz * t;
+        const env = Math.min(1, t / 0.005) * Math.exp(-t * 2.3);
+        return (
+          env *
+            (0.021 * Math.sin(a) +
+              0.029 * Math.sin(2.00008 * a) +
+              0.008 * Math.sin(3.0003 * a)) +
+          0.0009 * random() +
+          0.0006 * Math.sin(2 * Math.PI * 60 * t) +
+          0.035 * random() * Math.exp(-t * 330)
+        );
+      });
+      let hit = 0,
+        first = null;
+      for (let i = 0; i <= 34; i++) {
+        const frame = detect(audio.subarray(i * step, i * step + size), rate);
+        const state = tracker.push(frame, notes, null, 5, i * 32);
+        if (state.reading) {
+          first ??= i * 32;
+          assert.equal(state.reading.index, index);
+          assert.ok(Math.abs(state.reading.cents) < 6);
+        }
+        if (state.hit) {
+          assert.ok(i * 32 - first >= 500);
+          hit++;
+        }
+      }
+      assert.ok(first !== null && first <= 192);
+      assert.equal(hit, 1, String(hz));
+      confirmed++;
+    }
+  console.log({ confirmed });
+});
+
+test("silence, dropped samples, noise, stale timestamps, sweeping and unstable pitch never build a hit", () => {
+  const notes = instruments[0].notes;
+  const input = (c) => ({ hz: notes[1] * 2 ** (c / 1200), confidence: 0.99 });
+  for (const sequence of [
+    (i) => (i % 12 === 0 ? null : input(0)),
+    (i) => input(i % 2 === 0 ? 4 : -4),
+    (i) => input(i * 0.58 - 11),
+    (i) => input(i % 12 === 0 ? 6 : 0),
+    (i) => ({ hz: notes[1], confidence: 0.92 }),
+    (i) => ({ hz: i % 10 < 5 ? notes[0] : notes[1], confidence: 0.99 }),
+    (i) => ({ hz: 110, confidence: 0.99 }),
+  ]) {
+    const t = createTracker();
+    for (let i = 0; i < 42; i++)
+      assert.equal(t.push(sequence(i), notes, null, 5, 32 * i).hit, false);
+  }
+  const t = createTracker();
+  for (let i = 0; i < 40; i++)
+    assert.equal(t.push(input(0), notes, null, 5, 0).hit, false);
+  for (let i = 1; i <= 40; i++)
+    assert.equal(t.push(input(0), notes, null, 5, i * 100).hit, false);
+});
+test("hysteresis and new target", () => {
+  const t = createTracker(),
+    notes = instruments[0].notes;
+  let time = 0,
+    hits = 0;
+  function feed(i, c, n) {
+    let state;
+    for (let j = 0; j < n; j++) {
+      state = t.push(
+        { hz: notes[i] * 2 ** (c / 1200), confidence: 0.99 },
+        notes,
+        null,
+        5,
+        (time += 32),
+      );
+      hits += Number(state.hit);
+    }
+    return state;
+  }
+  feed(0, 0, 19);
+  assert.equal(hits, 0);
+  feed(0, 0, 10);
+  assert.equal(hits, 1);
+  assert.ok(feed(0, 6, 8).badge);
+  feed(0, 0, 25);
+  assert.equal(hits, 1);
+  feed(0, 15, 8);
+  feed(0, 0, 22);
+  assert.equal(hits, 2);
+  feed(1, 0, 18);
+  assert.equal(hits, 2);
+  feed(1, 0, 5);
+  assert.equal(hits, 3);
+});
+
+test("confirmation stays sample-based at mobile analysis cadences", () => {
+  const notes = instruments[0].notes;
+  for (const interval of [31, 32, 36, 40, 49]) {
+    const tracker = createTracker();
+    let first = null,
+      hits = 0;
+    for (let i = 0; i < 50; i++) {
+      const now = interval * i;
+      const result = tracker.push(
+        { hz: notes[2], confidence: 1 },
+        notes,
+        null,
+        5,
+        now,
+      );
+      if (result.reading) first ??= now;
+      if (result.hit) {
+        assert.ok(now - first >= 500);
+        assert.ok(now - first >= 15 * interval);
+        hits++;
+      }
+    }
+    assert.equal(hits, 1);
+  }
+});

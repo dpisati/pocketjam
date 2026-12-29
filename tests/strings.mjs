@@ -65,7 +65,7 @@ await Promise.all(
       console.log(
         engine.name(),
         "start",
-        await p.locator(".meter p").innerText(),
+        await p.locator(".gridface").getAttribute("data-mic"),
       );
       if (await p.locator(".retry").isVisible())
         await p.locator(".retry").tap();
@@ -88,23 +88,20 @@ await Promise.all(
               freq,
             );
             await p.waitForTimeout(delta === -30 ? 600 : 440);
-            const [name, text, direction, x, trace] = await p.evaluate(() => [
+            const [name, text, guide, x, trace] = await p.evaluate(() => [
               document.querySelector(".pin").innerText,
               document.querySelector(".numbers").innerText,
-              document.querySelector(".meter p").innerText,
+              document.querySelector(".meter p"),
               parseFloat(document.querySelector(".pin").style.left),
               document.querySelector(".trace path").getAttribute("d"),
             ]);
             const m = text
               .replace(",", ".")
               .match(/([\d.]+) Hz.*?([+-]?\d+) cents.*Alvo (\w+)/);
-            console.log(engine.name(), label, delta, text, direction);
+            console.log(engine.name(), label, delta, text);
             assert.ok(m && m[3] === label && name === label);
-            assert.ok(
-              direction.includes(
-                delta < 0 ? "Aperte" : delta > 0 ? "Afrouxe" : "No tom",
-              ),
-            );
+            assert.equal(guide, null);
+            assert.equal(Math.sign(Number(m[2])), Math.sign(delta));
             maxHz = Math.max(maxHz, Math.abs(freq - Number(m[1])));
             maxCents = Math.max(maxCents, Math.abs(delta - Number(m[2])));
             assert.ok(

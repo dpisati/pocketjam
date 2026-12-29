@@ -49,11 +49,8 @@ dialog {
     gap: 3px;
     font-size: 12px;
   }
-  main:not(:has(.retry)) .gridface {
-    grid-row: 2/4;
-  }
   main .gridface {
-    grid-area: 2/1/3/2;
+    grid-area: 2/1/4/2;
     padding: 0;
     display: flex;
     flex-direction: column;

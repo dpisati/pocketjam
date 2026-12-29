@@ -3,11 +3,11 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "node --test tests/pitch.mjs tests/chords-test.mjs",
+    "test": "node --test tests/tracker.mjs tests/pitch.mjs tests/chords-test.mjs",
     "dev": "NEXT_TELEMETRY_DISABLED=1 next dev",
     "build": "NEXT_TELEMETRY_DISABLED=1 next build",
     "start": "NEXT_TELEMETRY_DISABLED=1 next start",
-    "test:browser": "node tests/browser.mjs && node tests/metro.mjs && node tests/permission.mjs && node tests/catalog.mjs && node tests/rotate.mjs && node tests/mute.mjs && node tests/rhythm-ui.mjs && node tests/persist.mjs && node tests/instrument.mjs && node tests/menus.mjs && node tests/backing.mjs && node tests/sweep.mjs && node tests/landing.mjs && node tests/strings.mjs && node tests/continuity.mjs && node tests/chordnames.mjs && node tests/presentation.mjs && node tests/confirmation.mjs && node tests/motion.mjs && node tests/sound-defaults.mjs"
+    "test:browser": "node tests/browser.mjs && node tests/metro.mjs && node tests/permission.mjs && node tests/catalog.mjs && node tests/rotate.mjs && node tests/mute.mjs && node tests/rhythm-ui.mjs && node tests/persist.mjs && node tests/instrument.mjs && node tests/menus.mjs && node tests/backing.mjs && node tests/sweep.mjs && node tests/landing.mjs && node tests/strings.mjs && node tests/continuity.mjs && node tests/chordnames.mjs && node tests/presentation.mjs && node tests/confirmation.mjs && node tests/motion.mjs && node tests/sound-defaults.mjs && node tests/stable.mjs"
   },
   "keywords": [],
   "author": "",

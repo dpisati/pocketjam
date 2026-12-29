@@ -8,13 +8,6 @@ const dictionary: Record<string, string> = {
   Padrão: "Standard",
   "Padrão brasileiro": "Brazilian standard",
   "Permita o acesso ao microfone": "Allow microphone access",
-  "Preparando microfone…": "Preparing microphone…",
-  "Selecione uma corda": "Select a string",
-  "Fora da faixa do instrumento": "Outside the instrument range",
-  "Toque uma corda solta": "Play an open string",
-  "No tom!": "In tune!",
-  "Aperte a corda ↑": "Tighten the string ↑",
-  "Afrouxe a corda ↓": "Loosen the string ↓",
   "Tentar novamente": "Try again",
 
   Aguardando: "Waiting",

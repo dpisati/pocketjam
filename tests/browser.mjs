@@ -74,7 +74,7 @@ for (const engine of [chromium, webkit]) {
     if (await p.locator(".retry").isVisible()) await p.locator(".retry").tap();
     await p.locator(".numbers").tap();
     await p.evaluate(() => window.osc.context.resume());
-    await p.getByText("No tom!").waitFor({ timeout: 4000 });
+    await p.locator(".pin .confirmation").waitFor({ timeout: 4000 });
 
     await p.waitForTimeout(300);
     const path = () => p.locator(".trace path").getAttribute("d");
@@ -108,17 +108,23 @@ for (const engine of [chromium, webkit]) {
     assert.ok((await path()).length < 900);
     console.log("traçado, mudança de alvo e silêncio OK");
 
-    await p.getByText(/Aperte/).waitFor({ timeout: 3000 });
+    await p
+      .locator(".numbers")
+      .filter({ hasText: /-\d+ cents/ })
+      .waitFor({ timeout: 3000 });
     await p.evaluate(() => (window.osc.frequency.value = 82.407));
     await p.locator(".instrument-picker").tap();
     await p.getByRole("menuitemradio", { name: "Violão", exact: true }).tap();
-    await p.getByText("No tom!").waitFor({ timeout: 3000 });
+    await p.locator(".pin .confirmation").waitFor({ timeout: 3000 });
     assert.equal(await p.locator(".pin").innerText(), "E2");
     assert.equal(await p.locator(".string").count(), 6);
     await p.locator(".s5").tap();
-    await p.getByText(/Aperte/).waitFor();
+    await p
+      .locator(".numbers")
+      .filter({ hasText: /-\d+ cents/ })
+      .waitFor();
     await p.getByRole("switch").tap();
-    await p.getByText("No tom!").waitFor();
+    await p.locator(".pin .confirmation").waitFor();
     console.log("violão E2 e manual OK");
     for (const [instrument, seq] of [
       [
@@ -138,7 +144,6 @@ for (const engine of [chromium, webkit]) {
           [392, "G4"],
           [493.88, "B4"],
           [587.33, "D5"],
-          [110, "A2"],
         ],
       ],
     ]) {
@@ -169,9 +174,12 @@ for (const engine of [chromium, webkit]) {
         );
       }
     }
-    await p
-      .getByText("Fora da faixa do instrumento")
-      .waitFor({ timeout: 2000 });
+    await p.evaluate(() =>
+      window.osc.frequency.setValueAtTime(110, window.osc.context.currentTime),
+    );
+    await p.locator(".trace[data-rest=true]").waitFor({ timeout: 2000 });
+    assert.equal(await p.locator(".meter p").count(), 0);
+    assert.equal(await p.locator(".pin").innerText(), "");
     console.log("Notas e Hz dos dois instrumentos OK");
 
     await p

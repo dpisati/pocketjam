@@ -470,19 +470,41 @@ main .guitar .s3 {
   }
 }
 
-@media (orientation: portrait) {
-  main:has(.retry) .gridface .rail {
-    height: clamp(95px, 18dvh, 190px);
-  }
-}
 .gridface .trace {
   overflow: visible;
   pointer-events: none;
 }
-main .gridface .meter .numbers + p {
-  margin-top: clamp(9px, 1.5dvh, 15px);
-  line-height: 1.35;
+main .gridface .meter {
+  position: relative;
+  container-type: inline-size;
 }
+main .gridface .meter .numbers {
+  width: 100%;
+  margin: 6px auto 0;
+  padding: 0;
+  line-height: 24px;
+  white-space: nowrap;
+  font-size: clamp(10px, 4.35cqw, 14px);
+  font-variant-numeric: tabular-nums;
+}
+main .meter[data-color="confirmed"] { --tint: var(--mint); }
+.mic-overlay {
+  position: absolute;
+  inset: auto 0 30px;
+  margin: auto;
+  display: grid;
+  justify-items: center;
+  width: fit-content;
+  max-width: 100%;
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: #172125f5;
+  color: white;
+  font-size: 12px;
+  line-height: 1.3;
+  gap: 4px;
+}
+main .mic-overlay button.retry { min-height: 44px; }
 main .instrument:not(.guitar) {
   container-type: size;
 }
@@ -504,7 +526,7 @@ main .instrument:not(.guitar) :is(.s0, .s3) {
 }
 @media (orientation: portrait) and (min-height: 660px),
   (min-height: 641px) and (orientation: landscape) {
-  main:not(:has(.retry, .guitar)) .gridface .rail {
+  main:not(:has(.guitar)) .gridface .rail {
     height: clamp(155px, 28dvh, 272px);
   }
 }

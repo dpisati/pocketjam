@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { pitch, measure } from "@/lib/pitch.mjs";
+import { detect } from "@/lib/pitch.mjs";
+import { createTracker } from "@/lib/tracker.mjs";
 import { instruments } from "@/lib/tuning.mjs";
 export const xForCents = (c: number) => 50 + (41 * c) / (32 + Math.abs(c));
 type Sample = { at: number; x: number; active: boolean };
@@ -55,7 +56,10 @@ function playConfirmation(audio: AudioContext) {
     gain.gain.linearRampToValueAtTime(0.055, start + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.098);
     ping.connect(gain).connect(audio.destination);
-    ping.onended = () => { ping.disconnect(); gain.disconnect(); };
+    ping.onended = () => {
+      ping.disconnect();
+      gain.disconnect();
+    };
     ping.start(start);
     ping.stop(start + 0.1);
     // Ignore the speaker output and the analyser window containing its tail.
@@ -67,11 +71,15 @@ function playConfirmation(audio: AudioContext) {
 
 export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
   const audible = useRef(sound);
-  useEffect(() => { audible.current = sound; }, [sound]);
+  useEffect(() => {
+    audible.current = sound;
+  }, [sound]);
   const limit = useRef(tolerance);
-  useEffect(() => { limit.current = tolerance; }, [tolerance]);
+  useEffect(() => {
+    limit.current = tolerance;
+  }, [tolerance]);
   const [confirmation, confirm] = useState<"new" | "held" | null>(null);
-  const gate = useRef({ index: -1, since: 0, outside: 0, locked: false, visible: false });
+  const [tracker] = useState(createTracker);
 
   const busy = useRef(false),
     samples = useRef<Sample[]>([]);
@@ -80,7 +88,7 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
   const latest = useRef<Reading | null>(null),
     smooth = useRef<Reading | null>(null);
   function clearTrace() {
-    gate.current = { index: -1, since: 0, outside: 0, locked: false, visible: false };
+    tracker.reset();
     confirm(null);
     samples.current = [];
     latest.current = null;
@@ -197,68 +205,42 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
       analyser.fftSize = audio.sampleRate > 60000 ? 4096 : 2048;
       audio.createMediaStreamSource(input).connect(analyser);
       const data = new Float32Array(analyser.fftSize);
-      let ignoreUntil = 0;
-      let lastSignal = 0,
+      let ignoreUntil = 0,
+        lastSignal = 0,
         lastFrame = 0,
-        candidate = -1,
-        repeats = 0,
         valid = false;
+      let lastAudio = -1;
+      const signature = new Float32Array(16);
       set("on");
-      // Keep the previous target through short attacks and boundary jitter.
       timer = window.setInterval(() => {
-        if (audio.currentTime < ignoreUntil) return;
+        const clock = audio.currentTime;
+        if (clock < ignoreUntil && audio.state === "running") return;
         ignoreUntil = 0;
         analyser.getFloatTimeDomainData(data);
-        const hz = pitch(data, audio.sampleRate);
-        valid = false;
-        if (!hz) {
-          if (performance.now() - lastSignal > 180) {
-            candidate = -1;
-            repeats = 0;
-          }
-          return;
+        const now = performance.now();
+        // Some browsers keep handing out the same frame when capture stalls.
+        let changed = false;
+        for (let i = 0; i < signature.length; i++) {
+          const v = data[i * 97];
+          if (signature[i] !== v) changed = true;
+          signature[i] = v;
         }
-        const notes = instruments[tuning.current].notes;
-        let next = measure(
-          hz,
-          notes,
-          target.current === -1 ? null : target.current,
+        const fresh = changed && clock > lastAudio && audio.state === "running";
+        lastAudio = clock;
+        const { reading, badge, hit } = tracker.push(
+          fresh ? detect(data, audio.sampleRate) : null,
+          instruments[tuning.current].notes,
+          target.current,
+          limit.current,
+          now,
         );
-        if (
-          target.current === -1 ||
-          (target.current === null && Math.abs(next.cents) > 265)
-        ) {
-          // There is no open string target here. Track chromatic deviation.
-          const absolute = 1200 * Math.log2(hz / 440);
-          next = {
-            hz,
-            index: -1,
-            cents: absolute - 100 * Math.round(absolute / 100),
-          };
+        valid = !!reading;
+        if (reading) {
+          latest.current = reading;
+          lastSignal = now;
         }
-        const prev = latest.current;
-        if (prev && prev.index !== next.index) {
-          const held = measure(hz, notes, Math.max(0, prev.index));
-          if (
-            prev.index >= 0 &&
-            next.index >= 0 &&
-            Math.abs(held.cents) - Math.abs(next.cents) < 32
-          ) {
-            next = held;
-          } else {
-            if (candidate !== next.index) {
-              candidate = next.index;
-              repeats = 0;
-            }
-            if (++repeats < 4) return;
-            // A confirmed automatic change retains the time history.
-          }
-        }
-        candidate = -1;
-        repeats = 0;
-        valid = true;
-        latest.current = next;
-        lastSignal = performance.now();
+        confirm(badge);
+        if (hit && audible.current) ignoreUntil = playConfirmation(audio);
       }, 32);
       function render() {
         const now = performance.now(),
@@ -267,33 +249,7 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
         const history = samples.current;
         const next = latest.current;
         const age = now - lastSignal;
-        // Only fresh pitch readings can confirm a note. Rest never rearms a hit.
-        const g = gate.current;
         const playing = ignoreUntil > 0;
-        if (!playing && next && valid && age < 90 && next.index >= 0 && target.current !== -1) {
-          if (g.index !== next.index) {
-            Object.assign(g, { index: next.index, since: 0, outside: 0, locked: false, visible: false });
-            confirm(null);
-          }
-          const error = Math.abs(next.cents);
-          if (error <= limit.current) {
-            g.outside = 0;
-            g.since ||= now;
-            if (!g.visible && now - g.since >= 280) {
-              if (!g.locked && audible.current) ignoreUntil = playConfirmation(audio);
-              confirm(g.locked ? "held" : "new");
-              g.visible = g.locked = true;
-            }
-          } else {
-            g.since = 0;
-            g.outside = error >= limit.current + 3 ? g.outside || now : 0;
-            if (g.outside && now - g.outside >= 180) g.locked = false;
-            if (g.visible) { confirm(null); g.visible = false; }
-          }
-        } else if (!playing) {
-          g.since = g.outside = 0;
-          if (g.visible) { confirm(null); g.visible = false; }
-        }
         if (next && valid && age < 90) {
           const prev = smooth.current ?? next;
           const alpha = 1 - Math.exp(-Math.min(dt, 38) / 54);
