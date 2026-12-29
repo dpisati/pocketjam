@@ -24,6 +24,7 @@ for (const engine of [chromium, webkit]) {
         localStorage.setItem("pocketjam.language", "pt");
     });
     await p.goto(url.href);
+    await p.getByRole("button", { name: "Afinador", exact: true }).waitFor();
     for (const en of [false, true]) {
       if (en) {
         await p

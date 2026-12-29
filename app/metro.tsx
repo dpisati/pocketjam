@@ -380,7 +380,7 @@ export default function Metro({ en }: { en: boolean }) {
         </>
       )}
       {(tab === 2 || tab === 3) && (
-        <div className="list">
+        <div className="list" data-view={tab}>
           <h2>{t(tabs[tab])}</h2>
           {!entries.length && (
             <p>

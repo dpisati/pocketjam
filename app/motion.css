@@ -1,0 +1,217 @@
+/* Keep the actual controls live: motion never delays a state change or exit. */
+main,
+.choice-list {
+  --settle: cubic-bezier(0.21, 0.82, 0.27, 1);
+  --quick: 135ms;
+  --arrive: 185ms;
+}
+@keyframes surface-enter {
+  from {
+    opacity: 0.82;
+    translate: 0 var(--rise, 5px);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes panel-enter {
+  from {
+    opacity: 0.68;
+    translate: 0 8px;
+    scale: 0.985;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+@keyframes veil-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes mark-selection {
+  0% {
+    scale: 0.9;
+  }
+  55% {
+    scale: 1.09;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes menu-enter {
+  from {
+    opacity: 0.65;
+    scale: 0.97;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes swap-wood {
+  from {
+    opacity: 0.82;
+    scale: 0.97;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The underline tracks the existing four equal-width buttons, even in landscape. */
+  main .tools {
+    position: relative;
+  }
+  main .tools button[aria-pressed="true"] {
+    border-bottom-color: transparent;
+  }
+  main .tools::after {
+    content: "";
+    position: absolute;
+    inset: auto auto 0 var(--active-offset);
+    margin-left: 4px;
+    width: calc(25% - 8px);
+    height: 2px;
+    background: var(--mint);
+    border-radius: 4px;
+    pointer-events: none;
+    transition: left 215ms var(--settle);
+  }
+  main nav [aria-pressed="true"] > svg,
+  main .transport .start > svg,
+  main .transport svg[fill="var(--mint)"] {
+    animation: mark-selection var(--arrive) var(--settle);
+  }
+
+  /* Only animate entering content. Keep the live pitch path, drag surface,
+     on-beat ring, scroll position and transport independent of navigation. */
+  @media (orientation: landscape) and (max-height: 640px) {
+    /* Keep the bottom edge inside a shallow viewport throughout the transition. */
+    main {
+      --rise: -3px;
+    }
+  }
+  main > :is(.videos, footer, .storage-warning),
+  main .gridface > .top,
+  main .library > .picker,
+  main .metro > :is(.summary, .tap, .transport, nav),
+  main .metro .option-scroll,
+  main .metro > .list:not(.option-panel),
+  main .library .groups {
+    animation: surface-enter var(--arrive) var(--settle);
+  }
+  main .instrument.guitar .wood {
+    animation: swap-wood var(--arrive) var(--settle);
+  }
+  main .instrument:not(.guitar) .wood {
+    animation: surface-enter var(--arrive) var(--settle);
+  }
+  main .metro .list[data-view="3"] {
+    animation-name: panel-enter;
+  }
+
+  main dialog[open] {
+    animation: panel-enter var(--arrive) var(--settle);
+  }
+  main dialog[open]::backdrop {
+    animation: veil-in 155ms ease-out;
+  }
+  .choice-list[data-state="open"] {
+    transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+    animation: menu-enter var(--quick) var(--settle);
+  }
+  .choice-list[data-state="closed"] {
+    animation: none;
+  }
+  main .top [role="switch"] i {
+    transition: background-color var(--quick);
+  }
+  main .choice > svg {
+    transition: rotate var(--arrive) var(--settle);
+  }
+  main .choice[aria-expanded="true"] > svg {
+    rotate: 180deg;
+  }
+  .choice-list [role="menuitemradio"] {
+    transition: background-color 95ms;
+  }
+
+  /* Instant press, soft release. Never scale an input, beat marker or slider. */
+  main button:not(.beats button),
+  main .videos a {
+    transition:
+      scale var(--quick) var(--settle),
+      color var(--quick),
+      background-color var(--quick),
+      border-color var(--quick),
+      box-shadow var(--quick);
+  }
+  main button:enabled:active:not(.beats button),
+  main .videos a:active {
+    scale: 0.965;
+    transition-duration: 0ms;
+  }
+  main .beats button > svg {
+    animation: mark-selection var(--quick) var(--settle);
+  }
+  main .transport button:first-child svg {
+    transition:
+      fill var(--quick),
+      color var(--quick);
+  }
+  main,
+  main .settings,
+  main .library label {
+    transition:
+      background-color var(--arrive),
+      color var(--quick),
+      border-color var(--quick);
+  }
+  main .settings .setting-pair {
+    position: relative;
+    isolation: isolate;
+  }
+  main .settings .setting-pair::before {
+    content: "";
+    position: absolute;
+    inset: 3px auto 3px 3px;
+    width: calc(50% - 3px);
+    border-radius: inherit;
+    background: var(--mint);
+    z-index: -1;
+    pointer-events: none;
+    transition:
+      transform var(--arrive) var(--settle),
+      background-color var(--quick);
+  }
+  main .setting-pair:has(button:last-child[aria-pressed="true"])::before {
+    transform: translateX(100%);
+  }
+  main .settings .setting-pair button[aria-pressed="true"] {
+    background: transparent;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    main :is(.shape, .videos a):hover {
+      box-shadow: inset 0 0 0 1px var(--mint);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  main .top [role="switch"] i::before,
+  main .trace,
+  main button,
+  .choice-list[data-state] {
+    transition: none;
+    animation: none;
+  }
+}

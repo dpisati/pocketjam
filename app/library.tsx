@@ -1,5 +1,5 @@
 import { Choice } from "./choice";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useLayoutEffect, useState, useRef } from "react";
 import { Search, X } from "lucide-react";
 import {
   chords,
@@ -218,6 +218,22 @@ export default function Library({ en }: { en: boolean }) {
   }));
   const rows = available.sort((a, b) => a.grade - b.grade || a.score - b.score);
   const row = rows.find((v) => v.pt === picked[collection]) ?? rows[0];
+  // Move only the visible results viewport, never each diagram or the search field.
+  const sequence = loops ? row?.pt : null;
+  useLayoutEffect(() => {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    if (motion.matches || !scroll.current?.animate) return;
+    const reveal = scroll.current.animate(
+      [{ opacity: 0.84, translate: "0 var(--rise, 4px)" }, { opacity: 1, translate: "0 0" }],
+      { duration: 165, easing: "cubic-bezier(.21,.82,.27,1)" },
+    );
+    const cancel = () => reveal.cancel();
+    motion.addEventListener("change", cancel);
+    return () => {
+      motion.removeEventListener("change", cancel);
+      cancel();
+    };
+  }, [loops, collection, root, quality, sequence]);
   function sequenceTitle(r: typeof row) {
     const c = r.items[0];
     const full = en ? c.en : c.pt;

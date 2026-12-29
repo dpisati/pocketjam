@@ -1,4 +1,5 @@
 "use client";
+import "./motion.css";
 import { Choice, Pair } from "./choice";
 import { translator } from "./translate";
 import { noteName } from "@/lib/pitch.mjs";
@@ -453,7 +454,11 @@ export default function Page() {
           ×
         </button>
       )}
-      <nav className="tools" aria-label={t("Ferramentas")}>
+      <nav
+        className="tools"
+        aria-label={t("Ferramentas")}
+        style={{ "--active-offset": tool * 25 + "%" } as React.CSSProperties}
+      >
         <button aria-pressed={tool === 0} onClick={() => switchTool(0)}>
           <Guitar size={17} />
           {t("Afinador")}
