@@ -245,3 +245,22 @@ test("far off-pitch automatic guesses need sustained evidence; manual selection 
     assert.equal(onset, selection === null ? 224 : 96);
   }
 });
+
+test("quiet tails follow peg changes, including when only a partial survives", () => {
+  for (const rate of [44100, 48000, 96000]) {
+    for (const { notes } of instruments) for (const hz of notes) {
+      const n = rate > 60000 ? 16384 : 8192;
+      for (const harmonic of [1, 2]) {
+        if (hz * harmonic > 1000) continue;
+        const target = hz * 2 ** (3 / 1200);
+        const buffer = Float32Array.from({length: n}, (_, i) =>
+          0.00011 * Math.sin(2 * Math.PI * harmonic * target * i / rate) +
+          0.00010 * random());
+        const estimate = followDecay(buffer, rate, hz);
+        assert.ok(estimate && Math.abs(1200 * Math.log2(estimate / target)) < 2);
+        buffer.fill(0, n * 3 / 4);
+        assert.equal(followDecay(buffer, rate, hz), null);
+      }
+    }
+  }
+});

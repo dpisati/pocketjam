@@ -214,10 +214,9 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
       analyser.fftSize = audio.sampleRate > 60000 ? 16384 : 8192;
       audio.createMediaStreamSource(input).connect(analyser);
       const historyBuffer = new Float32Array(analyser.fftSize);
-      // Keep the short attack window. Bass notes need a longer spectrum to
-      // separate low E from 60 Hz interference as the string decays.
+      // Keep attacks fast but use the full spectrum to resolve quiet tails.
       const data = historyBuffer.subarray(-historyBuffer.length / 4);
-      const treble = historyBuffer.subarray(-historyBuffer.length / 2);
+
       let anchor: Reading | null = null;
       const filter = createReadout();
       let guardUntil = 0,
@@ -269,9 +268,9 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
               reading.index === anchor?.index)) &&
           anchor &&
           latest.current &&
-          now - lastSignal < 185
+          now - lastSignal < 205
             ? followDecay(
-                anchor.hz < 180 ? historyBuffer : treble,
+                historyBuffer,
                 audio.sampleRate,
                 anchor.hz,
               )
@@ -290,6 +289,9 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
               (framePitch && framePitch.confidence >= 0.95))
           )
             anchor = latest.current;
+          // Follow small peg movements even below the attack threshold.
+          // Only the independent attack tracker can switch targets or confirm.
+          if (weak && !reading && anchor) anchor = latest.current;
           lastSignal = now;
         }
         const reliable =
