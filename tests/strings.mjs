@@ -87,7 +87,7 @@ await Promise.all(
               (f) => s.frequency.setValueAtTime(f, c.currentTime),
               freq,
             );
-            await p.waitForTimeout(delta === -30 ? 600 : 440);
+            await p.waitForTimeout(delta === -30 ? 700 : 620);
             const [name, text, guide, x, trace] = await p.evaluate(() => [
               document.querySelector(".pin").innerText,
               document.querySelector(".numbers").innerText,
