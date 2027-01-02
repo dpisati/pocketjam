@@ -36,8 +36,8 @@ const tools = [
     BookOpen,
     "Acordes",
     "Chords",
-    "Veja onde colocar cada dedo em 240 acordes de cavaquinho. Pratique as trocas com os quadradinhos de samba.",
-    "Find finger positions for 240 cavaquinho chords. Practice changes with four-chord samba progressions.",
+    "Veja onde colocar cada dedo em 264 acordes de cavaquinho. Pratique as trocas com os quadradinhos de samba.",
+    "Find finger positions for 264 cavaquinho chords. Practice changes with four-chord samba progressions.",
   ],
   [
     Drum,
@@ -433,8 +433,8 @@ export default function Landing() {
               [
                 t("Pratique a troca", "Practice changes"),
                 t(
-                  "Abra Acordes, escolha Quadradinhos e comece pelo de Sol. Passe pelas quatro posições devagar.",
-                  "In Chords, select four-chord progressions and start in G. Move slowly through the four shapes.",
+                  "Abra Acordes, escolha Quadradinhos e comece pelo de Dó. Passe pelas quatro posições devagar.",
+                  "In Chords, select four-chord progressions and start in C. Move slowly through the four shapes.",
                 ),
               ],
               [

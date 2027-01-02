@@ -5,7 +5,8 @@ import { Choice, Pair } from "./choice";
 import { translator } from "./translate";
 import { noteName } from "@/lib/pitch.mjs";
 import Youtube from "./youtube";
-import { Drum } from "lucide-react";
+import Songs from "./songs";
+import { Drum, FileMusic } from "lucide-react";
 
 import { levels } from "@/lib/levels.mjs";
 import Library from "./library";
@@ -247,7 +248,9 @@ export default function Studio({ preview }: { preview?: Preview }) {
           }}
         />
       </dialog>
-      {tool === 3 ? (
+      {tool === 4 ? (
+        <Songs en={en} skill={skill} />
+      ) : tool === 3 ? (
         <Youtube en={en} />
       ) : tool === 2 ? (
         <Library en={en} />
@@ -484,7 +487,12 @@ export default function Studio({ preview }: { preview?: Preview }) {
       <nav
         className="tools"
         aria-label={t("Ferramentas")}
-        style={{ "--active-offset": tool * 25 + "%" } as React.CSSProperties}
+        style={
+          {
+            "--active-offset": tool * (preview ? 25 : 20) + "%",
+            "--tool-width": preview ? "25%" : "20%",
+          } as React.CSSProperties
+        }
       >
         <button aria-pressed={tool === 0} onClick={() => switchTool(0)}>
           <Guitar size={17} />
@@ -520,6 +528,18 @@ export default function Studio({ preview }: { preview?: Preview }) {
           <Drum size={17} />
           {en ? "Backing" : "Bases"}
         </button>
+        {!preview && (
+          <button
+            aria-pressed={tool === 4}
+            onClick={() => {
+              stop();
+              switchTool(4);
+            }}
+          >
+            <FileMusic size={17} />
+            {en ? "Songbook" : "Repertório"}
+          </button>
+        )}
       </nav>
     </main>
   );

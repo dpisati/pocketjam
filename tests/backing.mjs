@@ -38,10 +38,10 @@ for (const engine of [chromium, webkit]) {
       assert.deepEqual(
         await nav.allTextContents(),
         en
-          ? ["Tuner", "Metronome", "Chords", "Backing"]
-          : ["Afinador", "Metrônomo", "Acordes", "Bases"],
+          ? ["Tuner", "Metronome", "Chords", "Backing", "Songbook"]
+          : ["Afinador", "Metrônomo", "Acordes", "Bases", "Repertório"],
       );
-      await nav.last().tap();
+      await nav.nth(3).tap();
       assert.equal(
         await p
           .locator(
@@ -82,7 +82,7 @@ for (const engine of [chromium, webkit]) {
       await p.setViewportSize({ width: 320, height: 568 });
     }
     assert.deepEqual(requests, []);
-    console.log(engine.name(), "4 tabs / 10 links / no external requests");
+    console.log(engine.name(), "5 tabs / 10 links / no external requests");
   } finally {
     await b.close();
   }

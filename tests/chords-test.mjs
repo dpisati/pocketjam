@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { chords, sequences } from "../lib/chords.mjs";
-test("240 posições em D4 G4 B4 D5", () => {
-  assert.equal(new Set(chords.map((c) => c.symbol)).size, 240);
+test("264 posições em D4 G4 B4 D5", () => {
+  assert.equal(new Set(chords.map((c) => c.symbol)).size, 264);
   for (const c of chords) {
     const sound = c.frets.map(
       (f, i) => ([62, 67, 71, 74][i] + f - c.root + 12) % 12,
@@ -80,4 +80,85 @@ test("Cifras locais, extensões e inversões", () => {
     parseChart("[G7]Um [D9]dois")[0].map((c) => c.symbol),
     ["G7", "D9"],
   );
+});
+
+import { course } from "../lib/course.mjs";
+import { readFileSync } from "node:fs";
+test("Trilha das apostilas em ordem, com digitações válidas", () => {
+  assert.equal(course.length, 92);
+  assert.deepEqual(course[0].items[3].frets, [3, 0, 0, 3]);
+  assert.deepEqual(course[0].items[3].fingers, [2, 0, 0, 3]);
+  assert.equal(new Set(course.map((r) => r.pt)).size, course.length);
+  assert.deepEqual(
+    course.slice(0, 14).map((r) => r.items[0].symbol),
+    "C D E F G A B Cm Dm Em Fm Gm Am Bm".split(" "),
+  );
+  for (const [i, r] of course.entries()) {
+    assert.ok(!i || course[i - 1].grade <= r.grade);
+    assert.ok(r.items.length >= 2 && r.items.length <= 4);
+    for (const c of r.items) {
+      const notes = c.frets.map(
+        (f, i) => ([2, 7, 11, 2][i] + f + 12 - c.root) % 12,
+      );
+      assert.deepEqual(
+        new Set([...notes, ...(c.missing ?? [])]),
+        new Set(c.intervals),
+      );
+      if (c.fingers)
+        assert.ok(
+          c.fingers.every((n, j) => !!n === !!c.frets[j] && n >= 0 && n <= 4),
+        );
+    }
+  }
+});
+test("Páginas e cifras das apostilas", () => {
+  const entries = JSON.parse(
+    readFileSync(new URL("../lib/apostilas.json", import.meta.url), "utf8"),
+  );
+  assert.deepEqual(
+    ["7", "6", "5", "4", "3"].map(
+      (b) => entries.filter((c) => c.book === b).length,
+    ),
+    [40, 30, 10, 1, 2],
+  );
+  const pages = entries.flatMap((c) => c.pages);
+  assert.equal(new Set(pages).size, 107);
+  assert.doesNotMatch(JSON.stringify(entries), /Licensed to|@/i);
+  for (const page of pages)
+    assert.equal(
+      readFileSync(
+        new URL("../public/cifras/" + page + ".webp", import.meta.url),
+      ).toString("ascii", 8, 12),
+      "WEBP",
+    );
+  for (const c of entries)
+    if (c.chart)
+      assert.ok(
+        parseChart(c.chart)
+          .flat()
+          .some((cell) => cell.symbol),
+        c.title,
+      );
+});
+
+import { songChord } from "../lib/song-chord.mjs";
+test("Todos os acordes impressos abrem diagramas válidos", () => {
+  const pages = JSON.parse(
+    readFileSync(new URL("../lib/positions.json", import.meta.url), "utf8"),
+  );
+  assert.equal(Object.keys(pages).length, 107);
+  for (const hits of Object.values(pages)) {
+    assert.ok(hits.length);
+    for (const [name, x, y] of hits) {
+      const c = songChord(name);
+      assert.ok(c, name);
+      assert.ok(x >= 0 && x <= 100 && y >= 0 && y <= 100);
+      assert.ok(
+        c.frets.every((f, i) =>
+          c.intervals.includes(([2, 7, 11, 2][i] + f + 12 - c.root) % 12),
+        ),
+        name,
+      );
+    }
+  }
 });

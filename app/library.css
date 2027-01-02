@@ -268,6 +268,7 @@ main .single .results {
   padding: 0 0 6px;
 }
 main .single .loopcards {
+  touch-action: pan-y pinch-zoom;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));
@@ -426,5 +427,29 @@ main .library dialog h2 + button {
   }
   main .library.single .loopcards .shape {
     padding-block: 3px;
+  }
+}
+
+.lesson-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.library .lesson-nav button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--mint) 10%, transparent);
+}
+.lesson-nav button:disabled {
+  opacity: 0.3;
+}
+@media (max-width: 380px) {
+  .library.single .groups button {
+    font-size: 11px;
+    padding-inline: 0;
   }
 }

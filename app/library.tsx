@@ -1,7 +1,7 @@
-import {preferences} from "./preferences";
+import { preferences } from "./preferences";
 import { Choice } from "./choice";
 import { useEffect, useLayoutEffect, useState, useRef } from "react";
-import { Search, X } from "lucide-react";
+import { Search, X, ChevronLeft, ChevronRight } from "lucide-react";
 import {
   chords,
   roots,
@@ -12,6 +12,7 @@ import {
 } from "@/lib/chords.mjs";
 import "./library.css";
 import { levels, grade, first, starters } from "@/lib/levels.mjs";
+import { course, courseShapes, order } from "@/lib/course.mjs";
 import { caged } from "@/lib/caged.mjs";
 type Chord = (typeof chords)[number] & {
   fingers?: number[];
@@ -54,7 +55,7 @@ function fingering(c: Chord) {
   });
   return { fingers, bars };
 }
-function Diagram({ c, en }: { c: Chord; en: boolean }) {
+export function Diagram({ c, en }: { c: Chord; en: boolean }) {
   const base = Math.max(1, Math.max(...c.frets) - 3);
   const { fingers, bars } = fingering(c);
   return (
@@ -165,16 +166,18 @@ export default function Library({ en }: { en: boolean }) {
       window.dispatchEvent(new Event("storage-failed"));
     }
   }
-  const [collection, collectionSet] = useState("easy");
+  const [collection, collectionSet] = useState("course");
   useEffect(() => {
     try {
       const saved = preferences().getItem("pocketjam.collection");
-      if (saved && ["all", "easy", "caged"].includes(saved))
+      if (saved && ["all", "easy", "caged", "course"].includes(saved))
         collectionSet(saved);
       pick(JSON.parse(preferences().getItem("pocketjam.sequence") || "{}"));
       const tone = Number(preferences().getItem("pocketjam.key") ?? -1);
       if (tone >= 0 && tone < 12) loopKey(tone);
-      const chordKey = Number(preferences().getItem("pocketjam.chordKey") ?? -1);
+      const chordKey = Number(
+        preferences().getItem("pocketjam.chordKey") ?? -1,
+      );
       if (chordKey >= 0 && chordKey < 12) key(chordKey);
       preferences().removeItem("pocketjam.showAll");
       mode(preferences().getItem("pocketjam.loops") === "true");
@@ -182,6 +185,7 @@ export default function Library({ en }: { en: boolean }) {
       window.dispatchEvent(new Event("storage-failed"));
     }
   }, []);
+  const training = collection === "course";
   const method = collection === "caged";
 
   const [loops, mode] = useState(false),
@@ -192,7 +196,14 @@ export default function Library({ en }: { en: boolean }) {
     [selected, show] = useState<Chord>(chords[0]);
   const dialog = useRef<HTMLDialogElement>(null),
     scroll = useRef<HTMLDivElement>(null);
-  const q = clean(query.replace(/7M$/, "maj7"));
+  const q = clean(
+    query
+      .replace(/7(M|\+)$/, "maj7")
+      .replace(/7\/9$/, "9")
+      .replace(/7\/13$/, "13")
+      .replace(/m5-\/7$/, "m7b5")
+      .replace(/5\+$/, "aug"),
+  );
   const items = chords.filter(
     (c) =>
       (root < 0 || root === c.root) &&
@@ -203,7 +214,13 @@ export default function Library({ en }: { en: boolean }) {
   );
 
   const available = (
-    method ? caged : collection === "easy" ? starters : sequences(loopRoot)
+    training
+      ? []
+      : method
+        ? caged
+        : collection === "easy"
+          ? starters
+          : sequences(loopRoot)
   ).map((row) => ({
     ...row,
     grade:
@@ -217,15 +234,49 @@ export default function Library({ en }: { en: boolean }) {
               : 3
           : Math.max(...row.items.map(grade)),
   }));
-  const rows = available.sort((a, b) => a.grade - b.grade || a.score - b.score);
+  const rows = training
+    ? course
+    : available.sort((a, b) => a.grade - b.grade || a.score - b.score);
   const row = rows.find((v) => v.pt === picked[collection]) ?? rows[0];
+  const index = rows.findIndex((r) => r.pt === row.pt);
+  function choose(v: string) {
+    const next = { ...picked, [collection]: v };
+    pick(next);
+    storeChoice("sequence", JSON.stringify(next));
+  }
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const slide = useRef(0);
+  function finishSwipe(event: React.TouchEvent<HTMLDivElement>) {
+    const start = swipe.current;
+    swipe.current = null;
+    if (!start || event.touches.length || !event.changedTouches.length) return;
+    const end = event.changedTouches[0];
+    const dx = end.clientX - start.x;
+    const dy = end.clientY - start.y;
+    if (Math.abs(dx) < 44 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+    const direction = Math.sign(dx);
+    const next = rows[index + direction];
+    if (!next) return;
+    slide.current = direction;
+    choose(next.pt);
+  }
   // Move only the visible results viewport, never each diagram or the search field.
   const sequence = loops ? row?.pt : null;
   useLayoutEffect(() => {
+    const direction = slide.current;
+    slide.current = 0;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     if (motion.matches || !scroll.current?.animate) return;
     const reveal = scroll.current.animate(
-      [{ opacity: 0.84, translate: "0 var(--rise, 4px)" }, { opacity: 1, translate: "0 0" }],
+      [
+        {
+          opacity: 0.84,
+          translate: direction
+            ? -direction * 36 + "px 0"
+            : "0 var(--rise, 4px)",
+        },
+        { opacity: 1, translate: "0 0" },
+      ],
       { duration: 165, easing: "cubic-bezier(.21,.82,.27,1)" },
     );
     const cancel = () => reveal.cancel();
@@ -236,6 +287,15 @@ export default function Library({ en }: { en: boolean }) {
     };
   }, [loops, collection, root, quality, sequence]);
   function sequenceTitle(r: typeof row) {
+    if (training) {
+      const [key, exercise] = (en ? r.en : r.pt).split(" · ");
+      const tonic = chords.find((c) => c.symbol === key)!;
+      const name = en ? tonic.en : tonic.pt;
+      const detail = ["Major", "Minor", "Maior", "Menor"].includes(exercise)
+        ? ""
+        : " · " + exercise;
+      return r.score + 1 + " · " + key + " · " + name + detail;
+    }
     const c = r.items[0];
     const full = en ? c.en : c.pt;
     if (
@@ -254,11 +314,20 @@ export default function Library({ en }: { en: boolean }) {
   }
   const tip =
     row && "tip" in row ? String(en && "hint" in row ? row.hint : row.tip) : "";
-  const featured = items.filter((c) => first.includes(c.symbol));
+  const featured = items
+    .filter((c) => first.includes(c.symbol))
+    .sort((a, b) => first.indexOf(a.symbol) - first.indexOf(b.symbol));
+  const rank = (s: string) => (order.includes(s) ? order.indexOf(s) : Infinity);
   const others = items
     .filter((c) => !first.includes(c.symbol))
-    .sort((a, b) => grade(a) - grade(b) || a.score - b.score);
-  function card(c: Chord, idx: number) {
+    .sort(
+      (a, b) =>
+        rank(a.symbol) - rank(b.symbol) ||
+        grade(a) - grade(b) ||
+        a.score - b.score,
+    );
+  function card(base: Chord, idx: number) {
+    const c: Chord = loops ? base : (courseShapes.get(base.symbol) ?? base);
     return (
       <button
         key={c.symbol}
@@ -330,7 +399,7 @@ export default function Library({ en }: { en: boolean }) {
           role="group"
           aria-label={en ? "Collection" : "Coleção"}
         >
-          {["easy", "caged", "all"].map((id, i) => (
+          {["course", "easy", "caged", "all"].map((id, i) => (
             <button
               key={id}
               aria-pressed={collection === id}
@@ -341,8 +410,8 @@ export default function Library({ en }: { en: boolean }) {
             >
               {
                 (en
-                  ? ["First", "CAGED", "By key"]
-                  : ["Primeiros", "CAGED", "Por tom"])[i]
+                  ? ["Course", "First", "CAGED", "By key"]
+                  : ["Trilha", "Primeiros", "CAGED", "Por tom"])[i]
               }
             </button>
           ))}
@@ -359,11 +428,7 @@ export default function Library({ en }: { en: boolean }) {
               sequenceTitle(r),
               levels[r.grade][+en],
             ])}
-            onChange={(v) => {
-              const next = { ...picked, [collection]: v };
-              pick(next);
-              storeChoice("sequence", JSON.stringify(next));
-            }}
+            onChange={choose}
           />
         )}
         {(!loops || collection === "all") && (
@@ -436,6 +501,27 @@ export default function Library({ en }: { en: boolean }) {
             (en ? "All levels" : "Todos os níveis") + " · " + items.length
           )}
         </small>
+        {loops && training && (
+          <div className="lesson-nav">
+            <button
+              aria-label={en ? "Previous exercise" : "Exercício anterior"}
+              disabled={!index}
+              onClick={() => choose(rows[index - 1].pt)}
+            >
+              <ChevronLeft size={18} />
+            </button>
+            <span>
+              {index + 1}/{rows.length}
+            </span>
+            <button
+              aria-label={en ? "Next exercise" : "Próximo exercício"}
+              disabled={index === rows.length - 1}
+              onClick={() => choose(rows[index + 1].pt)}
+            >
+              <ChevronRight size={18} />
+            </button>
+          </div>
+        )}
         {loops && tip && (
           <button onClick={() => tips.current?.showModal()}>
             {en ? "Tip" : "Dica"}
@@ -444,7 +530,22 @@ export default function Library({ en }: { en: boolean }) {
       </div>
       <div className="results" ref={scroll}>
         {loops ? (
-          <div className="cards loopcards">{row.items.map(card)}</div>
+          <div
+            className="cards loopcards"
+            onTouchStart={(e) => {
+              const touch = e.touches[0];
+              swipe.current =
+                e.touches.length === 1
+                  ? { x: touch.clientX, y: touch.clientY }
+                  : null;
+            }}
+            onTouchCancel={() => {
+              swipe.current = null;
+            }}
+            onTouchEnd={finishSwipe}
+          >
+            {row.items.map(card)}
+          </div>
         ) : items.length ? (
           <>
             {featured.length > 0 && (
@@ -537,7 +638,7 @@ export default function Library({ en }: { en: boolean }) {
                 : "Esta posição omite a quinta."}
           </small>
         ) : null}
-        {["9", "m9", "maj9", "7b9"].includes(selected.suffix) && (
+        {["9", "m9", "maj9", "7b9", "6/9", "13"].includes(selected.suffix) && (
           <small>
             {en
               ? "The fifth is omitted for four strings."

@@ -44,7 +44,7 @@ for (const engine of [chromium, webkit]) {
       ],
     );
     await tap(".picker button:nth-child(2)");
-    await tap(".groups button:nth-child(2)");
+    await tap(".groups button:nth-child(3)");
     await tap(".sequence");
     await tap('[data-value="Quadradinho de A"][role="menuitemradio"]');
     assert.match(

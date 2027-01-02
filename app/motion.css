@@ -80,7 +80,7 @@ main,
     position: absolute;
     inset: auto auto 0 var(--active-offset);
     margin-left: 4px;
-    width: calc(25% - 8px);
+    width: calc(var(--tool-width,25%) - 8px);
     height: 2px;
     background: var(--mint);
     border-radius: 4px;

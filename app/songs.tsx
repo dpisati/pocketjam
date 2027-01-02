@@ -1,5 +1,9 @@
 import { Choice } from "./choice";
-import { useState, useEffect, useMemo } from "react";
+import { Diagram } from "./library";
+import { songChord } from "@/lib/song-chord.mjs";
+import positions from "@/lib/positions.json";
+import { X } from "lucide-react";
+import { useRef, useState, useEffect, useMemo } from "react";
 import {
   Star,
   ArrowLeft,
@@ -10,8 +14,9 @@ import {
   Pencil,
 } from "lucide-react";
 import { artists, parseChart, simplify } from "@/lib/songs.mjs";
+import sheets from "@/lib/apostilas.json";
 import "./songs.css";
-const catalog = artists.flatMap(([artist, url, ...titles]) =>
+const suggestions = artists.flatMap(([artist, url, ...titles]) =>
   titles.map((title) => ({ artist, title, url, id: artist + "/" + title })),
 );
 const normalize = (s: string) =>
@@ -19,6 +24,8 @@ const normalize = (s: string) =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f’']/g, "")
     .toLowerCase();
+// Percent coordinates are relative to each printed page, including at zoom.
+const hits = positions as unknown as Record<string, [string, number, number][]>;
 const storage = "pocketjam.songs.v1";
 type Entry = {
   artist: string;
@@ -26,7 +33,31 @@ type Entry = {
   id: string;
   url: string;
   chart: string;
+  book?: string;
+  pages?: string[];
 };
+const books: Record<string, string[]> = {
+  "7": ["40 músicas fáceis", "40 easy songs"],
+  "6": ["Roda de samba", "Samba circle"],
+  "5": ["Módulo 5", "Module 5"],
+  "4": ["Módulo 4 · Trecho", "Module 4 · Excerpt"],
+  "3": ["Módulo 3", "Module 3"],
+};
+const keyOf = (artist: string, title: string) =>
+  normalize(artist + "/" + title).replace(/[^a-z0-9]/g, "");
+const library: Entry[] = sheets.map((sheet) => {
+  const previous = suggestions.find(
+    (s) => keyOf(s.artist, s.title) === keyOf(sheet.artist, sheet.title),
+  );
+  return { ...sheet, id: previous?.id ?? "pdf/" + sheet.pages[0], url: "" };
+});
+const catalog: Entry[] = [
+  ...library,
+  ...suggestions
+    .filter((s) => !library.some((c) => c.id === s.id))
+    .map((s) => ({ ...s, chart: "" })),
+];
+const source = (c: Entry, en: boolean) => (c.book ? books[c.book]?.[+en] : "");
 const empty = { artist: "", title: "", id: "", url: "", chart: "" };
 export default function Songs({ en, skill }: { en: boolean; skill: number }) {
   const [stars, setStars] = useState<string[]>([]);
@@ -71,6 +102,8 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
   const [saved, update] = useState<Entry[]>([]),
     [filter, by] = useState(""),
     [q, search] = useState("");
+  const [paper, setPaper] = useState(false),
+    [zoom, setZoom] = useState(1);
   const [selected, select] = useState<Entry | null>(null),
     [editing, edit] = useState(false),
     [simple, reduce] = useState(false),
@@ -78,6 +111,47 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
   const chart = useMemo(
     () => parseChart(selected?.chart ?? ""),
     [selected?.chart],
+  );
+  const popup = useRef<HTMLDialogElement>(null);
+  const [symbol, setSymbol] = useState("");
+  const shape = songChord(symbol);
+  function reveal(name: string) {
+    setSymbol(name);
+    popup.current?.showModal();
+  }
+  const visible = (name: string) => (simple ? simplify(name) : name);
+  const symbols = Array.from(
+    new Set(
+      paper && selected?.pages
+        ? selected.pages.flatMap((page) => hits[page].map(([name]) => name))
+        : chart.flatMap((row) =>
+            row
+              .filter((cell) => cell.symbol)
+              .map((cell) => visible(cell.symbol)),
+          ),
+    ),
+  );
+  function chordButton(name: string) {
+    const chord = songChord(name);
+    if (!chord) return name;
+    return (
+      <button
+        type="button"
+        aria-label={name + " · " + (en ? chord.en : chord.pt)}
+        aria-haspopup="dialog"
+        onClick={() => reveal(name)}
+      >
+        {name}
+      </button>
+    );
+  }
+  const footer = symbols.length > 0 && (
+    <section className="sheet-chords">
+      <h3>{en ? "Chords in this song" : "Acordes da música"}</h3>
+      {symbols.map((name) => (
+        <span key={name}>{chordButton(name)}</span>
+      ))}
+    </section>
   );
   useEffect(() => {
     try {
@@ -117,21 +191,26 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
       return false;
     }
   }
-  const list = [
-    ...saved,
-    ...catalog
-      .filter((c) => !saved.some((v) => v.id === c.id))
-      .map((c) => ({ ...c, chart: "" })),
-  ].filter(
-    (c) =>
-      (!filter ||
-        (filter === "favorites"
-          ? stars.includes(c.id)
-          : filter === "saved"
-            ? c.chart
-            : c.artist === filter)) &&
-      normalize(c.title + " " + c.artist).includes(normalize(q)),
-  );
+  const personal = new Set(saved.map((s) => s.id));
+  const entries = [
+    ...saved.map((entry) => {
+      const printed = library.find((c) => c.id === entry.id);
+      return printed ? { ...printed, ...entry } : entry;
+    }),
+    ...catalog.filter((c) => !personal.has(c.id)),
+  ];
+  const list = entries.filter((c) => {
+    const match =
+      !filter ||
+      (filter === "favorites"
+        ? stars.includes(c.id)
+        : filter === "saved"
+          ? personal.has(c.id)
+          : filter === "pdf"
+            ? !!c.book
+            : filter === c.book || filter === c.artist);
+    return match && normalize(c.title + " " + c.artist).includes(normalize(q));
+  });
   function open(c: Entry) {
     if (draft && draft.id !== c.id) {
       if (
@@ -148,6 +227,8 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
       return;
     }
     select(c);
+    setZoom(1);
+    setPaper(!!c.pages && !personal.has(c.id));
     try {
       reduce(
         localStorage.getItem("pocketjam.chartMode")
@@ -157,7 +238,7 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
     } catch {
       reduce(skill === 0);
     }
-    edit(!c.chart);
+    edit(!c.chart && !c.pages);
   }
   function display(value: boolean) {
     reduce(value);
@@ -208,7 +289,16 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
                 ["", en ? "All" : "Todos"],
                 ["favorites", en ? "Favorites" : "Favoritas"],
                 ["saved", en ? "Saved" : "Salvas"],
-                ...artists.map(([n]): [string, string] => [n, n]),
+                ["pdf", en ? "All workbooks" : "Todas as apostilas"],
+                ...["7", "6", "5", "4", "3"].map((id): [string, string] => [
+                  id,
+                  books[id][+en],
+                ]),
+                ...Array.from(
+                  new Set(entries.map((c) => c.artist).filter(Boolean)),
+                )
+                  .sort((a, b) => a.localeCompare(b, "pt"))
+                  .map((n): [string, string] => [n, n]),
               ]}
             />
           </div>
@@ -242,10 +332,14 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
                   <FileMusic size={21} />
                   <span>
                     {c.title}
-                    <small>{c.artist}</small>
+                    <small>
+                      {[c.artist, source(c, en)].filter(Boolean).join(" · ")}
+                    </small>
                   </span>
-                  {c.chart ? (
+                  {personal.has(c.id) ? (
                     <Check size={19} aria-label={en ? "Saved" : "Salva"} />
+                  ) : c.pages ? (
+                    <span className="pdf-tag">PDF</span>
                   ) : (
                     <Plus size={18} />
                   )}
@@ -263,9 +357,13 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
             </button>
             <div>
               <b>{selected.title || (en ? "New song" : "Nova música")}</b>
-              <small>{selected.artist}</small>
+              <small>
+                {[selected.artist, source(selected, en)]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </small>
             </div>
-            {!editing && (
+            {!editing && selected.chart && !paper && (
               <button
                 aria-label={en ? "Edit" : "Editar"}
                 onClick={() => edit(true)}
@@ -342,9 +440,72 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
                 </button>
               </div>
             </form>
+          ) : paper && selected.pages ? (
+            <>
+              <div className="picker">
+                {selected.chart && (
+                  <button onClick={() => setPaper(false)}>
+                    {en ? "Text" : "Texto"}
+                  </button>
+                )}
+                <button
+                  disabled={zoom === 1}
+                  aria-label={en ? "Zoom out" : "Reduzir"}
+                  onClick={() => setZoom(zoom - 0.25)}
+                >
+                  −
+                </button>
+                <small>{Math.round(zoom * 100)}%</small>
+                <button
+                  disabled={zoom === 3}
+                  aria-label={en ? "Zoom in" : "Ampliar"}
+                  onClick={() => setZoom(zoom + 0.25)}
+                >
+                  +
+                </button>
+              </div>
+              <div className="chart sheet-reader" key={"pages" + selected.id}>
+                {selected.pages.map((page) => (
+                  <section
+                    className="score-page"
+                    key={page}
+                    style={{ width: zoom * 100 + "%" }}
+                  >
+                    <img
+                      src={"/cifras/" + page + ".webp"}
+                      alt={
+                        selected.title +
+                        " · " +
+                        source(selected, en) +
+                        " · p. " +
+                        page.split("-")[1]
+                      }
+                    />
+                    {hits[page].map(([name, x, y], i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        aria-label={name}
+                        aria-haspopup="dialog"
+                        onClick={() => reveal(name)}
+                        style={{
+                          left: x + "%",
+                          top: y + "%",
+                          width: Math.max(3.2, name.length * 1.65) + "%",
+                        }}
+                      />
+                    ))}
+                  </section>
+                ))}
+                {footer}
+              </div>
+            </>
           ) : (
             <>
               <div className="picker">
+                {selected.pages && (
+                  <button onClick={() => setPaper(true)}>PDF</button>
+                )}
                 <button aria-pressed={!simple} onClick={() => display(false)}>
                   Original
                 </button>
@@ -382,17 +543,52 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
                   <div key={i}>
                     {row.map(({ symbol, text }, j) => (
                       <span key={j}>
-                        <b>{simple ? simplify(symbol) : symbol}</b>
+                        <b>{symbol ? chordButton(visible(symbol)) : null}</b>
                         {text}
                       </span>
                     ))}
                   </div>
                 ))}
+                {footer}
               </div>
             </>
           )}
         </>
       )}
+      <dialog
+        className="song-chord"
+        ref={popup}
+        aria-labelledby="song-shape-title"
+        onClick={(event) => {
+          if (event.target !== event.currentTarget) return;
+          const r = event.currentTarget.getBoundingClientRect();
+          if (
+            event.clientX < r.left ||
+            event.clientX > r.right ||
+            event.clientY < r.top ||
+            event.clientY > r.bottom
+          )
+            event.currentTarget.close();
+        }}
+      >
+        <header>
+          <h2 id="song-shape-title">
+            {symbol} · {en ? shape?.en : shape?.pt}
+          </h2>
+          <button
+            aria-label={en ? "Close" : "Fechar"}
+            onClick={() => popup.current?.close()}
+          >
+            <X size={20} />
+          </button>
+        </header>
+        {shape && <Diagram c={shape} en={en} />}
+        <small>
+          {en
+            ? "Strings 4 to 1, left to right"
+            : "Da esquerda para a direita, cordas 4 a 1"}
+        </small>
+      </dialog>
     </section>
   );
 }

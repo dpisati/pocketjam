@@ -25,7 +25,7 @@ try {
   await p.reload();
   for (const btn of await p.locator(".tools button").all()) await btn.click();
   await p.reload();
-  assert.equal(await p.locator(".tools button").count(), 4);
+  assert.equal(await p.locator(".tools button").count(), 5);
   assert.deepEqual(
     await p.evaluate(
       (d) =>

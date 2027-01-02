@@ -33,9 +33,16 @@ for (const engine of [chromium, webkit]) {
         .tap();
       await tap("Fechar");
       counts.push(await p.locator(".shape").count());
-      assert.equal(await p.locator(".shape .difficulty").count(), 240);
+      assert.equal(await p.locator(".shape .difficulty").count(), 264);
       await tap("Quadradinhos");
+      await tap("Trilha");
+      const shapes = () => p.locator(".loopcards .shape b").allTextContents();
+      assert.deepEqual(await shapes(), ["C", "A7", "Dm", "G7"]);
+      await tap("Próximo exercício");
+      assert.deepEqual(await shapes(), ["D", "B7", "Em", "A7"]);
+      await tap("Exercício anterior");
       for (const [name, count] of [
+        ["Trilha", 92],
         ["Primeiros", 7],
         ["CAGED", 5],
         ["Por tom", 16],
@@ -52,14 +59,14 @@ for (const engine of [chromium, webkit]) {
       await tap("Acordes");
     }
     console.log("níveis", counts);
-    assert.deepEqual(counts, [240, 240, 240, 240]);
-    assert.equal(counts[3], 240);
+    assert.deepEqual(counts, [264, 264, 264, 264]);
+    assert.equal(counts[3], 264);
     await tap("Configurações");
     await tap("Nível musical");
     await p.locator('[role="menuitemradio"][data-value="' + "0" + '"]').tap();
     await tap("Fechar");
 
-    assert.equal(await p.locator(".shape").count(), 240);
+    assert.equal(await p.locator(".shape").count(), 264);
 
     await p.getByLabel("Buscar acorde").fill("Dó maior");
     await p.locator(".shape").first().tap();

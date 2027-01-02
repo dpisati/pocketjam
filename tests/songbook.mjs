@@ -13,6 +13,9 @@ for (const engine of [chromium, webkit]) {
     });
     p.setDefaultTimeout(4500);
     await p.addInitScript(() =>
+      localStorage.setItem("pocketjam.language", "pt"),
+    );
+    await p.addInitScript(() =>
       Object.defineProperty(navigator, "mediaDevices", { value: undefined }),
     );
     await p.goto(
@@ -29,13 +32,34 @@ for (const engine of [chromium, webkit]) {
     await shot("prefs");
     await tap("Fechar");
     await tap("Repertório");
-    assert.equal(await p.locator(".songlist .songrow").count(), 23);
+    assert.equal(await p.locator(".songlist .songrow").count(), 101);
+    assert.equal(await p.locator(".pdf-tag").count(), 83);
+    await p.getByText("Faixa Amarela").tap();
+    assert.equal(await p.locator(".sheet-reader img").count(), 3);
+    await tap("Ampliar");
+    await p.locator(".score-page button").first().tap();
+    await p.locator(".song-chord[open] svg[role=img]").waitFor();
+    await tap("Fechar");
+    await p.locator(".sheet-chords button").first().tap();
+    await tap("Fechar");
+    await tap("Texto");
+    await p.locator(".chart b button").first().tap();
+    await tap("Fechar");
+    await p.getByText(/acordes distintos/).waitFor();
+    await tap("Voltar");
+    await p.getByText("Armadilha").tap();
+    await p.locator(".sheet-reader img").evaluate((img) => img.decode());
+    await tap("Voltar");
     await tap("Filtrar");
     await p
       .locator('[role="menuitemradio"][data-value="' + "Cartola" + '"]')
       .tap();
     assert.equal(await p.locator(".songlist .songrow").count(), 4);
-    await p.locator(".favorite").first().tap();
+    await p
+      .locator(".songrow")
+      .filter({ hasText: "Preciso Me Encontrar" })
+      .locator(".favorite")
+      .tap();
     await tap("Filtrar");
     await p
       .locator('[role="menuitemradio"][data-value="' + "favorites" + '"]')

@@ -134,14 +134,14 @@ main footer {
   background: #fff;
   border-color: #bccfcd;
 }
-[data-theme="light"] .library svg[role="img"] text:not([font-weight]) {
+[data-theme="light"] :is(.library, .song-chord) svg[role="img"] text:not([font-weight]) {
   fill: #354f57;
 }
-[data-theme="light"] .library svg[role="img"] path:not([stroke="#59edbd"]) {
+[data-theme="light"] :is(.library, .song-chord) svg[role="img"] path:not([stroke="#59edbd"]) {
   stroke: #617479;
 }
-[data-theme="light"] .library svg[role="img"] circle,
-[data-theme="light"] .library svg[role="img"] path[stroke="#59edbd"] {
+[data-theme="light"] :is(.library, .song-chord) svg[role="img"] circle,
+[data-theme="light"] :is(.library, .song-chord) svg[role="img"] path[stroke="#59edbd"] {
   stroke: #00795f;
 }
 [data-theme="light"] main .tap {

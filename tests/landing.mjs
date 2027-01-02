@@ -137,7 +137,7 @@ for (const engine of [chromium, webkit]) {
     }
     await p.locator("#story a.launch").tap();
     await p.locator(".tools").waitFor();
-    assert.equal(await p.locator(".tools button").count(), 4);
+    assert.equal(await p.locator(".tools button").count(), 5);
     await p.getByText("Tuner", { exact: true }).first().waitFor();
     await p.context().setOffline(false);
     await p.getByRole("button", { name: "Settings", exact: true }).tap();
