@@ -166,7 +166,7 @@ await Promise.all(
           await p.waitForTimeout(190);
           await shot((guitar ? "g" : "c") + width);
           await note(null);
-          await p.waitForTimeout(1100);
+          await p.waitForTimeout(3200);
           const result = await p.evaluate((from) => {
             window.running = false;
             const frames = window.samples;

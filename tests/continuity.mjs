@@ -81,7 +81,7 @@ await Promise.all(
             parseFloat(d.split("L").at(-1)),
             d.split("Q").length,
           ]);
-          if (performance.now() - start < 5000) requestAnimationFrame(read);
+          if (performance.now() - start < 9000) requestAnimationFrame(read);
         }
         s.frequency.value = 399;
         read();
