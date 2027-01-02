@@ -93,12 +93,48 @@ for (const engine of [chromium, webkit]) {
     assert.ok(times.length >= 5);
     for (let i = 1; i < times.length; i++)
       assert.ok(Math.abs(times[i] - times[i - 1] - 30 / 101) < 0.00001);
+    // Playback continues on the other tools, controlled from the header.
+    for (const tool of ["Acordes", "Bases", "Repertório", "Afinador"]) {
+      const before = await p.evaluate(() => window.clicks.length);
+      await tap(tool);
+      await p.waitForTimeout(700);
+      assert.ok((await p.evaluate(() => window.clicks.length)) > before);
+    }
+    const all = await p.evaluate(() => window.clicks);
+    for (let i = 1; i < all.length; i++)
+      assert.ok(Math.abs(all[i] - all[i - 1] - 30 / 101) < 0.00001);
+    for (const width of [320, 375, 430]) {
+      await p.setViewportSize({ width, height: 700 });
+      assert.ok(
+        await p.evaluate(() => {
+          const header = document.querySelector("main > header");
+          const title = header.querySelector("h1").getBoundingClientRect();
+          const tools = header.lastElementChild.getBoundingClientRect();
+          return (
+            header.scrollHeight <= header.clientHeight + 1 &&
+            document.body.scrollWidth <= innerWidth &&
+            title.right <= tools.left
+          );
+        }),
+      );
+    }
+    await tap("Pausar metrônomo");
+    const paused = await p.evaluate(() => window.clicks.length);
     await p.waitForTimeout(400);
-    assert.equal(await p.evaluate(() => window.clicks.length), times.length);
+    assert.equal(await p.evaluate(() => window.clicks.length), paused);
+    await tap("Acordes");
+    await tap("Tocar metrônomo");
+    await p.waitForTimeout(400);
+    assert.ok((await p.evaluate(() => window.clicks.length)) > paused);
+    await tap("Abrir metrônomo, 101 BPM");
+    assert.equal(await p.locator(".mini-metro").count(), 0);
+    await tap("Parar");
+    await tap("Acordes");
+    assert.equal(await p.locator(".mini-metro").count(), 0);
     await p.reload();
     await tap("Metrônomo");
     await tap("Histórico");
-    await p.getByText("101 BPM").waitFor();
+    await p.getByText("101 BPM").first().waitFor();
     await tap("Favoritos");
     await p.getByText("Exercício").tap();
     await tap("Tap tempo");

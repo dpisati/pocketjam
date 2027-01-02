@@ -1,5 +1,4 @@
 "use client";
-import {preferences} from "./preferences";
 import { translator } from "./translate";
 import { flushSync } from "react-dom";
 import { useLayoutEffect, useEffect, useRef, useState } from "react";
@@ -26,21 +25,12 @@ import {
   patterns,
   limit,
   tapBpm,
-  play,
   sounds,
   click,
   type Setup,
 } from "./rhythm";
+import { usePulse, type Metronome } from "./use-metronome";
 import "./metro.css";
-type Entry = { setup: Setup; name: string; date: number; seconds: number };
-type Data = {
-  setup: Setup;
-  favorites: Entry[];
-  history: Entry[];
-  timer: number;
-};
-const blank: Data = { setup: initial, favorites: [], history: [], timer: 0 };
-const key = "pocketjam.metro.v1";
 const clock = (s: number) =>
   [Math.floor(s / 60), Math.floor(s % 60)]
     .map((n) => String(n).padStart(2, "0"))
@@ -48,104 +38,44 @@ const clock = (s: number) =>
 
 const tabs = ["Metrônomo", "Tap tempo", "Favoritos", "Histórico", "Opções"];
 const icons = [Timer, Hand, Star, History, SlidersHorizontal];
-export default function Metro({ en }: { en: boolean }) {
+export default function Metro({
+  en,
+  metronome,
+}: {
+  en: boolean;
+  metronome: Metronome;
+}) {
   const t = translator(en);
-  const [data, set] = useState(blank),
-    live = useRef(blank);
+  const { data, live, running, warning, warn, save, change, stop, toggle } =
+    metronome;
+  const pulse = usePulse(metronome),
+    { seconds } = pulse;
   const [tab, go] = useState(0),
-    [modal, open] = useState(""),
-    [warning, warn] = useState("");
+    [modal, open] = useState("");
   const [draft, edit] = useState(initial),
     [name, rename] = useState(""),
     [position, locate] = useState(-1);
-  const [running, run] = useState(false),
-    [pulse, light] = useState({ beat: 0, sub: 0 }),
-    [seconds, tick] = useState(0);
   const [tapCount, count] = useState(0),
     taps = useRef<number[]>([]),
     drag = useRef({ y: 0, bpm: 0 });
   const dialog = useRef<HTMLDialogElement>(null);
-  const session = useRef<{
-    ctx: AudioContext;
-    end: () => void;
-    started: number;
-  } | null>(null);
   const preview = useRef<AudioContext | null>(null);
   const s = data.setup;
   const favorite = data.favorites.findIndex(
     (e) => JSON.stringify(e.setup) === JSON.stringify(s),
   );
-  function save(p: Partial<Data>) {
-    const next = { ...live.current, ...p };
-    live.current = next;
-    set(next);
-    try {
-      preferences().setItem(key, JSON.stringify(next));
-    } catch {
-      warn("Armazenamento indisponível. Alterações apenas nesta sessão.");
-    }
-  }
-  function change(p: Partial<Setup>) {
-    save({ setup: { ...live.current.setup, ...p } });
-  }
-  function stop() {
-    const active = session.current;
-    if (!active) return;
-    session.current = null;
-    active.end();
-    void active.ctx.close();
-    run(false);
-    light({ beat: 0, sub: 0 });
-    if (active.started) {
-      const duration = Math.max(
-        1,
-        Math.round((performance.now() - active.started) / 1000),
-      );
-      tick(duration);
-      const { setup, history } = live.current;
-      save({
-        history: [
-          { setup, name: "", date: Date.now(), seconds: duration },
-          ...history,
-        ].slice(0, 100),
-      });
-    }
-  }
   useEffect(() => {
-    try {
-      const stored = JSON.parse(preferences().getItem(key) || "null");
-      if (stored) {
-        // Previous versions only stored accents. Keep existing multi-beat selections.
-        const migrate = (s: Setup) => {
-          if (!s.muted)
-            s.muted =
-              s.accents.length > 1
-                ? Array.from({ length: s.beats }, (_, i) => i).filter(
-                    (i) => !s.accents.includes(i),
-                  )
-                : [];
-        };
-        migrate(stored.setup);
-        for (const row of [...stored.favorites, ...stored.history])
-          migrate(row.setup);
-        live.current = stored;
-        set(stored);
-      }
-    } catch {
-      warn("Não foi possível carregar os estudos.");
+    function release() {
+      preview.current?.close();
+      preview.current = null;
     }
     function hide() {
-      if (document.hidden) {
-        stop();
-        preview.current?.close();
-        preview.current = null;
-      }
+      if (document.hidden) release();
     }
     document.addEventListener("visibilitychange", hide);
     return () => {
       document.removeEventListener("visibilitychange", hide);
-      stop();
-      preview.current?.close();
+      release();
     };
   }, []);
   const field = useRef<HTMLInputElement>(null);
@@ -164,39 +94,6 @@ export default function Metro({ en }: { en: boolean }) {
       }
     } else dialog.current?.close();
   }, [modal]);
-  async function start() {
-    if (session.current) {
-      stop();
-      return;
-    }
-    try {
-      const ctx = new AudioContext({ latencyHint: "interactive" });
-      const active = { ctx, started: 0, end: () => {} };
-      session.current = active;
-      run(true);
-      tick(0);
-      await ctx.resume();
-      if (session.current !== active) return;
-      active.started = performance.now();
-      const finish = play(
-        ctx,
-        () => live.current.setup,
-        (beat, sub) => light({ beat, sub }),
-      );
-      const t = setInterval(() => {
-        const elapsed = Math.floor((performance.now() - active.started) / 1000);
-        tick(elapsed);
-        if (live.current.timer && elapsed >= live.current.timer * 60) stop();
-      }, 100);
-      active.end = () => {
-        finish();
-        clearInterval(t);
-      };
-    } catch {
-      stop();
-      warn("Não foi possível iniciar o áudio. Tente novamente.");
-    }
-  }
   function tap() {
     const bpm = tapBpm(taps.current, performance.now());
     count(taps.current.length);
@@ -509,7 +406,7 @@ export default function Metro({ en }: { en: boolean }) {
             color={favorite < 0 ? "currentColor" : "var(--mint)"}
           />
         </button>
-        <button className="start" onClick={start}>
+        <button className="start" onClick={toggle}>
           {running ? (
             <Square size={17} fill="currentColor" />
           ) : (

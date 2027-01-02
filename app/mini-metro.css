@@ -1,0 +1,64 @@
+/* 44px touch targets around a slimmer visible pill. */
+.mini-metro {
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  color: var(--mint);
+}
+.mini-metro::before {
+  content: "";
+  position: absolute;
+  inset: 5px 0;
+  z-index: -1;
+  border-radius: 17px;
+  background: #193c32;
+}
+main header .mini-metro button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+}
+main header .mini-metro button:first-child {
+  width: 38px;
+}
+main header .mini-metro button:last-child {
+  width: auto;
+  gap: 5px;
+  padding-right: 11px;
+}
+.mini-metro b {
+  min-width: 3ch;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.mini-metro i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.3;
+}
+.mini-metro i[data-lit="true"] {
+  opacity: 0.75;
+}
+.mini-metro i[data-lit="true"][data-accent="true"] {
+  opacity: 1;
+  scale: 1.4;
+}
+[data-theme="light"] .mini-metro::before {
+  background: #d3eee4;
+}
+/* The tuner also shows two buttons here: keep the mark, drop the wordmark. */
+@media (max-width: 365px) {
+  header:has(.mini-metro) h1 {
+    font-size: 0;
+  }
+}
+@media (orientation: landscape) and (min-width: 500px) and (max-width: 740px) and (max-height: 640px) {
+  main > header:has(.mini-metro) h1 {
+    font-size: 0;
+  }
+}

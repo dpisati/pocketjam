@@ -13,6 +13,8 @@ import Library from "./library";
 import { Settings, BookOpen } from "lucide-react";
 import { useEffect } from "react";
 import Metro from "./metro";
+import MiniMetro from "./mini-metro";
+import { useMetronome } from "./use-metronome";
 import { Timer, Guitar } from "lucide-react";
 import { useRef, useState } from "react";
 import { AudioLines, Mic, CircleHelp, RotateCcw, X } from "lucide-react";
@@ -82,12 +84,27 @@ export default function Studio({ preview }: { preview?: Preview }) {
   const format = (n: number) => n.toFixed(1).replace(".", en ? "." : ",");
   const [ownTool, setTool] = useState(0);
   const tool = preview?.active ?? ownTool;
-  const switchTool = preview?.choose ?? setTool;
+  const metronome = useMetronome();
+  const choose = preview?.choose ?? setTool;
+  function switchTool(next: number) {
+    metronome.background(next !== 1);
+    choose(next);
+  }
   useEffect(() => {
     if (preview) prefs.current?.close();
   }, [tool]);
   const tolerance = precision || [5, 5, 4, 2][skill];
   const metro = tool === 1;
+  // Leaving the metronome while it plays pins the mini control to the header.
+  // It then stays there when paused, so playback can resume from any tool.
+  const [pinned, pin] = useState(false);
+  useEffect(() => {
+    if (metro) pin(metronome.running);
+  }, [metro, metronome.running]);
+  function openMetro() {
+    stop();
+    switchTool(1);
+  }
   const {
     manual,
     select,
@@ -150,6 +167,9 @@ export default function Studio({ preview }: { preview?: Preview }) {
                 <CircleHelp size={21} />
               </button>
             </div>
+          )}
+          {pinned && !metro && (
+            <MiniMetro en={en} metronome={metronome} open={openMetro} />
           )}
           <button
             aria-label={en ? "Settings" : "Configurações"}
@@ -255,7 +275,7 @@ export default function Studio({ preview }: { preview?: Preview }) {
       ) : tool === 2 ? (
         <Library en={en} />
       ) : metro ? (
-        <Metro en={en} />
+        <Metro en={en} metronome={metronome} />
       ) : (
         <>
           <div className="gridface" data-mic={status}>
@@ -500,10 +520,7 @@ export default function Studio({ preview }: { preview?: Preview }) {
         </button>
         <button
           aria-pressed={metro}
-          onClick={() => {
-            stop();
-            switchTool(1);
-          }}
+          onClick={openMetro}
         >
           <Timer size={17} />
           {t("Metrônomo")}

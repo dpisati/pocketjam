@@ -173,6 +173,8 @@ for (const engine of [chromium, webkit]) {
       );
       await p.waitForTimeout(260);
       assert.equal(await loc(".videos a").count(), 10);
+      // The metronome keeps playing across tools until it is paused.
+      await activate(loc(".mini-metro button").first());
       assert.ok(
         await p.evaluate(() =>
           window.contexts.every((ctx) => ctx.state === "closed"),
@@ -181,7 +183,7 @@ for (const engine of [chromium, webkit]) {
       const indicator = await loc(".tools").evaluate((nav) =>
         parseFloat(getComputedStyle(nav, "::after").left) / nav.clientWidth
       );
-      assert.ok(Math.abs(indicator - 0.75) < 0.005);
+      assert.ok(Math.abs(indicator - 0.6) < 0.005);
       await shot("back");
       const events = await p.evaluate(() => window.fx);
       for (const name of [

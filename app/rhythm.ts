@@ -67,21 +67,45 @@ export function play(
   ctx: AudioContext,
   current: () => Setup,
   flash: (beat: number, sub: number, elapsed: number) => void,
+  lookahead: () => number = () => 0.095,
 ) {
   let start = ctx.currentTime + 0.04,
     beatStart = start,
     beat = 0,
     sub = 0,
     frame = 0;
-  const voices = new Map<OscillatorNode, number>();
-  const pending: { time: number; beat: number; sub: number }[] = [];
+  const voices = new Map<OscillatorNode, { beat: number; time: number }>();
+  const pending: {
+    time: number;
+    beat: number;
+    sub: number;
+    beatStart: number;
+  }[] = [];
+  let applied = current();
+  // After a long lookahead, drop distant clicks so an edit is heard right away.
+  function rewind() {
+    const keep = ctx.currentTime + 0.095;
+    const index = pending.findIndex((p) => p.time > keep);
+    if (index < 0) return;
+    ({ beatStart, beat, sub } = pending[index]);
+    pending.length = index;
+    for (const [voice, { time }] of voices)
+      if (time > keep) {
+        voice.stop();
+        voices.delete(voice);
+      }
+  }
   // Audio is scheduled on the context clock, independent of screen refresh.
   function schedule() {
     const s = current(),
       times = patterns[s.division].times;
+    if (s !== applied) {
+      applied = s;
+      rewind();
+    }
     const period = 60 / s.bpm;
-    for (const [voice, index] of voices)
-      if (s.muted.includes(index)) {
+    for (const [voice, { beat }] of voices)
+      if (s.muted.includes(beat)) {
         voice.stop();
         voices.delete(voice);
       }
@@ -98,7 +122,7 @@ export function play(
     while (true) {
       beat %= s.beats;
       const time = beatStart + period * times[sub];
-      if (time > ctx.currentTime + 0.095) break;
+      if (time > ctx.currentTime + lookahead()) break;
       if (time >= ctx.currentTime - 0.008) {
         if (!s.muted.includes(beat)) {
           const voice = click(
@@ -107,10 +131,10 @@ export function play(
             s,
             sub ? 0 : s.accents.includes(beat) ? 2 : 1,
           );
-          voices.set(voice, beat);
+          voices.set(voice, { beat, time });
           voice.onended = () => voices.delete(voice);
         }
-        pending.push({ time, beat, sub });
+        pending.push({ time, beat, sub, beatStart });
       }
       if (++sub === times.length) {
         sub = 0;
@@ -130,8 +154,11 @@ export function play(
   schedule();
   draw();
   const timer = setInterval(schedule, 22);
-  return () => {
-    clearInterval(timer);
-    cancelAnimationFrame(frame);
+  return {
+    schedule,
+    end() {
+      clearInterval(timer);
+      cancelAnimationFrame(frame);
+    },
   };
 }
