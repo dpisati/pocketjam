@@ -9,6 +9,8 @@ type Trail = {
   x: number;
   changes: { offset: number; active: boolean }[];
 };
+// Keep the last note on screen while the player reaches for the peg.
+const HOLD = 2600;
 const idle: Trail = { path: "", x: 50, changes: [] };
 function curve(history: Sample[], now: number): Trail {
   const changes: Trail["changes"] = [];
@@ -86,6 +88,7 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
     badge: "new" | "held";
   } | null>(null);
   const [trailing, trail] = useState(false);
+  const [held, hold] = useState(false);
   const [tracker] = useState(createTracker);
 
   const busy = useRef(false),
@@ -98,6 +101,7 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
     tracker.reset();
     latch.current = null;
     trail(false);
+    hold(false);
     confirm(null);
     samples.current = [];
     latest.current = null;
@@ -264,7 +268,11 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
           now,
         );
 
-        if (!latest.current) anchor = null;
+        if (!latest.current || now - lastSignal >= 205) {
+          // A new pluck must not glide in from the note that was left on screen.
+          anchor = null;
+          smooth.current = null;
+        }
         const weak =
           fresh &&
           (!reading ||
@@ -367,16 +375,23 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
                 : next.hz,
           };
           smooth.current = point;
+          hold(false);
           show(point);
-        } else if (!playing && next && age > 205) {
+        } else if (!playing && next && age > HOLD) {
           latest.current = null;
           smooth.current = null;
+          hold(false);
           show(null);
-        }
+        } else if (!playing && next && age > 205) hold(true);
         // Rest is visual only. Never pass a neutral sample to the pitch readout.
         const last = history.at(-1);
         const active = !!smooth.current && target.current !== -1;
-        const goal = active ? xForCents(smooth.current!.cents) : 50;
+        const resting = !active && !!latest.current && target.current !== -1;
+        const goal = active
+          ? xForCents(smooth.current!.cents)
+          : resting
+            ? (last?.x ?? 50)
+            : 50;
         const previous = last?.x ?? 50;
         const rate = active ? 31 : 120;
         const x = goal + (previous - goal) * Math.exp(-Math.min(dt, 40) / rate);
@@ -402,6 +417,7 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
   }
   return {
     trailing,
+    held,
     confirmation,
     trace,
 

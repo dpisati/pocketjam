@@ -98,7 +98,7 @@ await Promise.all(
       await p.evaluate(()=>{window.g.gain.value=0;window.n.gain.value=.09;});
       await p.waitForTimeout(600);
       assert.equal(await badge.count(),1);
-      assert.equal(await p.locator(".pin").innerText(),"");
+      assert.equal(await p.locator(".meter").getAttribute("data-held"),"true");
       await p.evaluate(()=>{window.n.gain.value=0});
       await p.waitForTimeout(550);
       assert.equal(await badge.count(),0);

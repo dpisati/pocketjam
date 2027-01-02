@@ -111,6 +111,7 @@ export default function Studio({ preview }: { preview?: Preview }) {
     trace,
     confirmation,
     trailing,
+    held,
 
     reading: r,
     status,
@@ -313,6 +314,7 @@ export default function Studio({ preview }: { preview?: Preview }) {
                     ? "warn"
                     : "normal"
               }
+              data-held={held}
               data-zone={
                 !r || active === null
                   ? "idle"
@@ -426,6 +428,25 @@ export default function Studio({ preview }: { preview?: Preview }) {
                 {en ? "Target" : "Alvo"}{" "}
                 {active === null ? "—" : labels[active]}
               </div>
+              {r && active !== null && !error && !waiting && (
+                <div
+                  className="advice"
+                  role="status"
+                  data-tuned={Math.abs(c) <= tolerance}
+                >
+                  {Math.abs(c) <= tolerance
+                    ? en
+                      ? "In tune"
+                      : "Afinada"
+                    : c < 0
+                      ? en
+                        ? "Too low · tighten"
+                        : "Baixa · aperte"
+                      : en
+                        ? "Too high · loosen"
+                        : "Alta · afrouxe"}
+                </div>
+              )}
               {(error || waiting) && (
                 <div className="mic-overlay" role="status">
                   {t(error || "Permita o acesso ao microfone")}

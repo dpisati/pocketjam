@@ -128,7 +128,7 @@ await Promise.all(
       );
       await p.waitForTimeout(400);
       assert.equal(await p.locator(".pin").innerText(), "E4");
-      await p.waitForTimeout(1600);
+      await p.waitForTimeout(4200);
       assert.equal(await p.locator(".pin").innerText(), "");
       await p.evaluate(() => (n.gain.value = 0.08));
       await p.waitForTimeout(900);

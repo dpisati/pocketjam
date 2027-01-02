@@ -106,7 +106,11 @@ await Promise.all(
         n.gain.value = 0.09;
         window.noiseAt = window.traceFrames.at(-1)[0];
       });
+      // The last note stays on screen, dimmed, before the dial clears.
       await p.waitForTimeout(920);
+      assert.equal(await p.locator(".pin").innerText(), "G4");
+      await p.locator(".meter[data-held=true]").waitFor();
+      await p.waitForTimeout(2500);
       await snap(2);
       assert.equal(await p.locator(".pin").innerText(), "");
       assert.match(await p.locator(".numbers").innerText(), /— Hz/);
@@ -126,7 +130,7 @@ await Promise.all(
         t: window.noiseAt,
         u: window.resumeAt,
       }));
-      const idle = f.filter(([at]) => at > t + 820 && at < u);
+      const idle = f.filter(([at]) => at > t + 3400 && at < u);
       assert.ok(
         idle.length &&
           idle.every(([, x, note]) => Math.abs(x - 50) < 0.45 && !note),

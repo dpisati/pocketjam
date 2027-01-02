@@ -87,7 +87,10 @@ await Promise.all(
       });
       await p.waitForTimeout(680);
       assert.equal(await p.evaluate(() => window.hits), 0);
-      assert.equal(await p.locator(".pin").innerText(), "");
+      assert.equal(
+        await p.locator(".meter").getAttribute("data-held"),
+        "true",
+      );
       await note(null);
       await p.evaluate(() => window.unfreeze());
       for (const guitar of [false, true]) {
@@ -134,7 +137,8 @@ await Promise.all(
           });
           const hits = await p.evaluate(() => window.hits);
           await note(guitar ? 740 : 110);
-          await p.waitForTimeout(310);
+          // Long enough for an earlier note to leave the screen.
+          await p.waitForTimeout(3000);
           assert.equal(await p.locator(".pin").innerText(), "");
           await note(hz * 2 ** (-26 / 1200));
           await p.waitForTimeout(350);

@@ -66,3 +66,25 @@ test("clicks, hum, chords and lower instruments never show a string", () => {
   listen({ ring: 1 }, silent);
   for (const bass of [98, 110, 130, 164.8]) listen({ bass }, silent, [0]);
 });
+test("the needle stays still while other strings ring along", () => {
+  // Short windows used to swing by several cents, and hold back the check.
+  listen(
+    { ring: 0.15 },
+    (out, index, rate) => {
+      const label = `${rate} / string ${index}`;
+      const cents = out
+        .filter((f) => f.shown && f.ms > 300)
+        .map((f) => f.shown.cents);
+      assert.ok(Math.max(...cents) - Math.min(...cents) < 1, label);
+      assert.ok(out.find((f) => f.hit)?.ms < 700, label);
+    },
+    [0, 1, 2],
+  );
+});
+test("a fading string is not replaced by a quieter one still ringing", () => {
+  listen({ ring: 0.15, decay: 4 }, (out, index, rate) => {
+    const names = out.filter((f) => f.shown).map((f) => f.shown.index);
+    const first = names.indexOf(index);
+    assert.ok(first >= 0 && names.slice(first).every((n) => n === index), `${rate} / ${index}: ${names}`);
+  });
+});

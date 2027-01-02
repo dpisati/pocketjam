@@ -507,6 +507,26 @@ main .meter[data-color="confirmed"] { --tint: var(--mint); }
   gap: 4px;
 }
 main .mic-overlay button.retry { min-height: 44px; }
+.advice {
+  position: absolute;
+  inset: auto 0 30px;
+  width: fit-content;
+  margin: auto;
+  padding: 4px 12px;
+  border-radius: 14px;
+  background: #172125f5;
+  color: #ffc081;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.advice[data-tuned="true"] { color: var(--mint); }
+[data-theme="light"] .advice { background: #e1ebeaf5; color: #8a4a00; }
+[data-theme="light"] .advice[data-tuned="true"] { color: #087561; }
+/* The string has faded: its last reading stays for a moment. */
+.meter .pin, .meter .numbers, .advice { transition: opacity .2s; }
+.meter[data-held="true"] :is(.pin, .numbers, .advice) { opacity: .6; }
 main .instrument:not(.guitar) {
   container-type: size;
 }

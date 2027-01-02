@@ -96,6 +96,8 @@ for (const [engine, width] of [
     await p
       .locator(".preview button[aria-pressed=true]", { hasText: "Chords" })
       .waitFor();
+    // The metronome keeps playing across tools until it is paused.
+    await tap(f.locator(".mini-metro button").first());
     await p.waitForFunction(() => window.closedContexts >= 2);
     await tap(p.locator(".lang-pair button").last());
     await f.locator("html[lang=pt-BR]").waitFor();

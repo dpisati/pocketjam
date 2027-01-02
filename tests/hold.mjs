@@ -74,23 +74,22 @@ await Promise.all(
         g.gain.value = 0;
         const from = performance.now();
         let empty, fade, last;
-        while (performance.now() - from < 1300) {
+        while (performance.now() - from < 3600) {
           const elapsed = performance.now() - from;
           const check = document.querySelector(".pin .confirmation");
           if (!document.querySelector(".pin").innerText) empty ??= elapsed;
           if (check && +getComputedStyle(check).opacity < 0.98)
             fade ??= elapsed;
-          if (!check) {
-            last = elapsed;
-            break;
-          }
+          if (!check) last ??= elapsed;
+          if (last && empty) break;
           await new Promise(requestAnimationFrame);
         }
         return [empty, fade, last, window.hits];
       });
       console.log(engine.name(), times);
       if (!process.env.BASELINE) {
-        assert.ok(times[0] > 150 && times[0] < 450);
+        // The note stays readable long enough to turn the peg.
+        assert.ok(times[0] > 2400 && times[0] < 3200);
         assert.ok(times[1] > 500 && times[1] < 900);
         assert.ok(times[2] > 890 && times[2] < 1150);
         assert.equal(times[3], 1);

@@ -96,7 +96,8 @@ for (const engine of [chromium, webkit]) {
     await p.waitForTimeout(280);
     assert.equal((await path()).split("M").length, 2);
     await p.evaluate(() => (window.level.gain.value = 0));
-    await p.waitForTimeout(780);
+    // The last note stays for a moment, then the dial clears.
+    await p.waitForTimeout(3000);
     assert.equal(await p.locator(".pin").innerText(), "");
 
     await p.evaluate(() => (window.level.gain.value = 1));
@@ -177,7 +178,7 @@ for (const engine of [chromium, webkit]) {
     await p.evaluate(() =>
       window.osc.frequency.setValueAtTime(110, window.osc.context.currentTime),
     );
-    await p.locator(".trace[data-rest=true]").waitFor({ timeout: 2000 });
+    await p.locator(".trace[data-rest=true]").waitFor({ timeout: 4000 });
     assert.equal(await p.locator(".meter p").count(), 0);
     assert.equal(await p.locator(".pin").innerText(), "");
     console.log("Notas e Hz dos dois instrumentos OK");
