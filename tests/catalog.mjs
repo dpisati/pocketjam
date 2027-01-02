@@ -24,6 +24,36 @@ for (const engine of [chromium, webkit]) {
     const tap = (name) =>
       p.getByRole("button", { name, exact: true }).first().tap();
     await tap("Acordes");
+    const swipe = async (el, dx, dy = 0) =>
+      el.evaluate(
+        (node, [x, y]) => {
+          for (const type of ["touchstart", "touchend"]) {
+            const event = new Event(type, { bubbles: true });
+            Object.assign(event, {
+              touches:
+                type === "touchstart" ? [{ clientX: 100, clientY: 100 }] : [],
+              changedTouches: [{ clientX: 100 + x, clientY: 100 + y }],
+            });
+            node.dispatchEvent(event);
+          }
+        },
+        [dx, dy],
+      );
+    const cards = p.locator(".shape");
+    const names = await cards.locator("b").allTextContents();
+    const modal = p.locator(".library dialog[open]");
+    await swipe(cards.first(), 15, 90);
+    assert.equal(await modal.count(), 0);
+    await swipe(cards.first(), -72);
+    await modal.waitFor();
+    assert.ok(
+      (await modal.locator("h2").innerText()).startsWith(names[1] + " ·"),
+    );
+    await swipe(modal, 72);
+    assert.ok(
+      (await modal.locator("h2").innerText()).startsWith(names[0] + " ·"),
+    );
+    await tap("Fechar");
     const counts = [];
     for (let i = 0; i < 4; i++) {
       await tap("Configurações");
@@ -38,6 +68,9 @@ for (const engine of [chromium, webkit]) {
       await tap("Trilha");
       const shapes = () => p.locator(".loopcards .shape b").allTextContents();
       assert.deepEqual(await shapes(), ["C", "A7", "Dm", "G7"]);
+      await swipe(cards.first(), -72);
+      assert.deepEqual(await shapes(), ["D", "B7", "Em", "A7"]);
+      await swipe(cards.first(), 72);
       await tap("Próximo exercício");
       assert.deepEqual(await shapes(), ["D", "B7", "Em", "A7"]);
       await tap("Exercício anterior");

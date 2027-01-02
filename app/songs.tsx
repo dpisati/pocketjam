@@ -1,3 +1,4 @@
+import { useSwipe } from "./use-swipe";
 import { Choice } from "./choice";
 import { Diagram } from "./library";
 import { songChord } from "@/lib/song-chord.mjs";
@@ -249,6 +250,14 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
           ),
     ),
   );
+  const swipeChord = useSwipe((direction) => {
+    const index = symbols.indexOf(symbol);
+    const next = symbols[index + direction];
+    if (index >= 0 && next && songChord(next)) {
+      setSymbol(next);
+      popup.current?.scrollTo(0, 0);
+    }
+  });
   function chordButton(name: string) {
     const chord = songChord(name);
     if (!chord) return name;
@@ -672,6 +681,7 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
       )}
       <dialog
         className="song-chord"
+        {...swipeChord}
         ref={popup}
         aria-labelledby="song-shape-title"
         onClick={(event) => {

@@ -267,8 +267,12 @@ main .single .results {
   overflow: visible;
   padding: 0 0 6px;
 }
-main .single .loopcards {
+.library .results,
+.library dialog,
+.song-chord {
   touch-action: pan-y pinch-zoom;
+}
+main .single .loopcards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));

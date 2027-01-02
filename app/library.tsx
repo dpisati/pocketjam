@@ -1,3 +1,4 @@
+import { useSwipe } from "./use-swipe";
 import { preferences } from "./preferences";
 import { Choice } from "./choice";
 import { useEffect, useLayoutEffect, useState, useRef } from "react";
@@ -247,22 +248,27 @@ export default function Library({ en }: { en: boolean }) {
     pick(next);
     storeChoice("sequence", JSON.stringify(next));
   }
-  const swipe = useRef<{ x: number; y: number } | null>(null);
   const slide = useRef(0);
-  function finishSwipe(event: React.TouchEvent<HTMLDivElement>) {
-    const start = swipe.current;
-    swipe.current = null;
-    if (!start || event.touches.length || !event.changedTouches.length) return;
-    const end = event.changedTouches[0];
-    const dx = end.clientX - start.x;
-    const dy = end.clientY - start.y;
-    if (Math.abs(dx) < 44 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
-    const direction = Math.sign(dx);
-    const next = rows[index + direction];
-    if (!next) return;
-    slide.current = direction;
-    choose(next.pt);
-  }
+  const swipe = useSwipe((direction, target) => {
+    if (loops && !dialog.current?.open) {
+      const next = rows[index + direction];
+      if (next) {
+        slide.current = direction;
+        choose(next.pt);
+      }
+      return;
+    }
+    const from = dialog.current?.open
+      ? selected.symbol
+      : target.closest<HTMLElement>(".shape")?.dataset.symbol;
+    const list: Chord[] = loops ? row.items : [...featured, ...others];
+    const i = list.findIndex((c) => c.symbol === from);
+    const next = list[i + direction];
+    if (i < 0 || !next) return;
+    show(loops ? next : (courseShapes.get(next.symbol) ?? next));
+    if (!dialog.current?.open) dialog.current?.showModal();
+    dialog.current?.scrollTo(0, 0);
+  });
   // Move only the visible results viewport, never each diagram or the search field.
   const sequence = loops ? row?.pt : null;
   useLayoutEffect(() => {
@@ -275,7 +281,7 @@ export default function Library({ en }: { en: boolean }) {
         {
           opacity: 0.84,
           translate: direction
-            ? -direction * 36 + "px 0"
+            ? direction * 36 + "px 0"
             : "0 var(--rise, 4px)",
         },
         { opacity: 1, translate: "0 0" },
@@ -335,6 +341,7 @@ export default function Library({ en }: { en: boolean }) {
       <button
         key={c.symbol}
         className="shape"
+        data-symbol={c.symbol}
         onClick={() => {
           show(c);
           dialog.current?.showModal();
@@ -531,24 +538,9 @@ export default function Library({ en }: { en: boolean }) {
           </button>
         )}
       </div>
-      <div className="results" ref={scroll}>
+      <div className="results" ref={scroll} {...swipe}>
         {loops ? (
-          <div
-            className="cards loopcards"
-            onTouchStart={(e) => {
-              const touch = e.touches[0];
-              swipe.current =
-                e.touches.length === 1
-                  ? { x: touch.clientX, y: touch.clientY }
-                  : null;
-            }}
-            onTouchCancel={() => {
-              swipe.current = null;
-            }}
-            onTouchEnd={finishSwipe}
-          >
-            {row.items.map(card)}
-          </div>
+          <div className="cards loopcards">{row.items.map(card)}</div>
         ) : items.length ? (
           <>
             {featured.length > 0 && (
@@ -597,7 +589,7 @@ export default function Library({ en }: { en: boolean }) {
         </div>
         <p>{tip}</p>
       </dialog>
-      <dialog ref={dialog}>
+      <dialog ref={dialog} {...swipe}>
         <div className="flex justify-between items-center">
           <h2>
             {selected.symbol} · {en ? selected.en : selected.pt}

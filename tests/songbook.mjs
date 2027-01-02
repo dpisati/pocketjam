@@ -65,7 +65,24 @@ for (const engine of [chromium, webkit]) {
     await p.locator(".score-page button").first().tap({ force: true });
     await p.locator(".song-chord[open] svg[role=img]").waitFor();
     await tap("Fechar");
-    await p.locator(".sheet-chords button").first().tap();
+    const strip = p.locator(".sheet-chords button");
+    await strip.first().tap();
+    const title = p.locator("#song-shape-title");
+    await title.evaluate((node) => {
+      for (const type of ["touchstart", "touchend"]) {
+        const ev = new Event(type, { bubbles: true });
+        Object.assign(ev, {
+          touches: type === "touchstart" ? [{ clientX: 135, clientY: 60 }] : [],
+          changedTouches: [{ clientX: 30, clientY: 60 }],
+        });
+        node.dispatchEvent(ev);
+      }
+    });
+    assert.ok(
+      (await title.innerText()).startsWith(
+        (await strip.nth(1).innerText()) + " ·",
+      ),
+    );
     await tap("Fechar");
     await tap("Texto");
     await checkControls();
