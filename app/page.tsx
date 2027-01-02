@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import {
   ArrowUpRight,
   ArrowRight,
+  FileMusic,
   Guitar,
   Timer,
   BookOpen,
@@ -36,8 +37,8 @@ const tools = [
     BookOpen,
     "Acordes",
     "Chords",
-    "Veja onde colocar cada dedo em 264 acordes de cavaquinho. Pratique as trocas com os quadradinhos de samba.",
-    "Find finger positions for 264 cavaquinho chords. Practice changes with four-chord samba progressions.",
+    "Consulte 264 acordes de cavaquinho e pratique 92 exercícios em ordem de dificuldade. Deslize para a esquerda para avançar.",
+    "Explore 264 cavaquinho chords and work through 92 exercises by difficulty. Swipe left for the next one.",
   ],
   [
     Drum,
@@ -45,6 +46,13 @@ const tools = [
     "Backing",
     "Escolha entre dez bases de samba no YouTube, de 60 a 110 BPM. Confira o andamento e o canal antes de abrir o vídeo.",
     "Choose from ten samba backing tracks on YouTube, from 60 to 110 BPM. Check the tempo and channel before opening a video.",
+  ],
+  [
+    FileMusic,
+    "Repertório",
+    "Songbook",
+    "Abra uma cifra em PDF ou texto. Toque num acorde para ver a posição e ajuste a rolagem automática para tocar sem parar.",
+    "Read a PDF or text chart. Tap a chord to see the fingering and set the scrolling speed to keep both hands on your instrument.",
   ],
 ] as const;
 // Keep each wave group as a static texture. Animating individual SVG paths
@@ -177,7 +185,11 @@ export default function Landing() {
       if (e.data?.type === "pj-ready") sync();
       if (e.data?.type === "pj-language" && typeof e.data.en === "boolean")
         language(e.data.en);
-      if (e.data?.type === "pj-tool" && [0, 1, 2, 3].includes(e.data.tool)) {
+      if (
+        e.data?.type === "pj-tool" &&
+        Number.isInteger(e.data.tool) &&
+        tools[e.data.tool]
+      ) {
         if (e.data.tool === 0)
           requestAnimationFrame(() =>
             document
@@ -298,8 +310,8 @@ export default function Landing() {
             </h1>
             <p>
               {t(
-                "Afine seu instrumento, marque o tempo, consulte acordes e encontre bases de samba no YouTube.",
-                "Tune your instrument, keep time, look up chords and find samba backing tracks on YouTube.",
+                "Afine seu instrumento, pratique quadradinhos e acompanhe as cifras no seu ritmo.",
+                "Tune up, practise chord changes and follow along with a songbook that scrolls at your pace.",
               )}
             </p>
             <div className="actions">
@@ -327,7 +339,7 @@ export default function Landing() {
                         className="device"
                         width="390"
                         height="844"
-                        src={en ? "/en0.webp?v=31" : "/pt0.webp?v=31"}
+                        src={en ? "/en0.webp?v=42" : "/pt0.webp?v=42"}
                         alt={tools[0][en ? 2 : 1]}
                       />
                       <Demo en={en} />
@@ -389,14 +401,14 @@ export default function Landing() {
             <div className="kicker">{t("Recursos", "Features")}</div>
             <h2>
               {t(
-                "Quatro ferramentas para praticar.",
-                "Four tools for practice.",
+                "Cinco ferramentas para praticar.",
+                "Five tools for practice.",
               )}
             </h2>
             <p>
               {t(
-                "Todos os níveis têm acesso ao catálogo completo. As etiquetas de dificuldade ajudam a escolher por onde começar.",
-                "Every level has access to the full catalog. Difficulty labels help you decide where to start.",
+                "Comece com um quadradinho, encontre uma música e toque no seu ritmo. No Repertório, os acordes ficam no topo e a velocidade de rolagem fica ao alcance do polegar.",
+                "Start with a chord change, then try it in a song. The songbook puts the chords at the top and the speed control within reach of your thumb.",
               )}
             </p>
             <a className="launch" href="/app">
@@ -434,7 +446,7 @@ export default function Landing() {
                 t("Pratique a troca", "Practice changes"),
                 t(
                   "Abra Acordes, escolha Quadradinhos e comece pelo de Dó. Passe pelas quatro posições devagar.",
-                  "In Chords, select four-chord progressions and start in C. Move slowly through the four shapes.",
+                  "In Chords, open Turnarounds and start in C major. Move slowly through the four shapes.",
                 ),
               ],
               [

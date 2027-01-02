@@ -1,3 +1,4 @@
+import { preferences } from "./preferences";
 import { useSwipe } from "./use-swipe";
 import { Choice } from "./choice";
 import { Diagram } from "./library";
@@ -72,7 +73,7 @@ function AutoScroll({
   const [speed, setSpeed] = useState(1);
   useEffect(() => {
     try {
-      const value = Number(localStorage.getItem("pocketjam.scrollSpeed"));
+      const value = Number(preferences().getItem("pocketjam.scrollSpeed"));
       if (value >= 0.25 && value <= 3) setSpeed(value);
     } catch {}
   }, []);
@@ -146,7 +147,7 @@ function AutoScroll({
         onChange={(e) => {
           setSpeed(e.target.valueAsNumber);
           try {
-            localStorage.setItem("pocketjam.scrollSpeed", e.target.value);
+            preferences().setItem("pocketjam.scrollSpeed", e.target.value);
           } catch {}
         }}
       />
@@ -183,7 +184,7 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
             ? stars.filter((id) => id !== c.id)
             : [...stars, c.id];
           try {
-            localStorage.setItem(starKey, JSON.stringify(next));
+            preferences().setItem(starKey, JSON.stringify(next));
             setStars(next);
           } catch {
             fail(true);
@@ -285,9 +286,9 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
   );
   useEffect(() => {
     try {
-      update(JSON.parse(localStorage.getItem(storage) || "[]"));
-      setStars(JSON.parse(localStorage.getItem(starKey) || "[]"));
-      resume(JSON.parse(localStorage.getItem(draftKey) || "null"));
+      update(JSON.parse(preferences().getItem(storage) || "[]"));
+      setStars(JSON.parse(preferences().getItem(starKey) || "[]"));
+      resume(JSON.parse(preferences().getItem(draftKey) || "null"));
     } catch {
       fail(true);
     }
@@ -296,14 +297,14 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
     select(entry);
     resume(entry);
     try {
-      localStorage.setItem(draftKey, JSON.stringify(entry));
+      preferences().setItem(draftKey, JSON.stringify(entry));
     } catch {
       fail(true);
     }
   }
   function clearDraft() {
     try {
-      localStorage.removeItem(draftKey);
+      preferences().removeItem(draftKey);
       resume(null);
     } catch {
       fail(true);
@@ -311,7 +312,7 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
   }
   function save(next: Entry[]) {
     try {
-      localStorage.setItem(storage, JSON.stringify(next));
+      preferences().setItem(storage, JSON.stringify(next));
       update(next);
       fail(false);
       clearDraft();
@@ -361,8 +362,8 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
     setPaper(!!c.pages && !personal.has(c.id));
     try {
       reduce(
-        localStorage.getItem("pocketjam.chartMode")
-          ? localStorage.getItem("pocketjam.chartMode") === "simple"
+        preferences().getItem("pocketjam.chartMode")
+          ? preferences().getItem("pocketjam.chartMode") === "simple"
           : skill === 0,
       );
     } catch {
@@ -373,7 +374,7 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
   function display(value: boolean) {
     reduce(value);
     try {
-      localStorage.setItem(
+      preferences().setItem(
         "pocketjam.chartMode",
         value ? "simple" : "original",
       );

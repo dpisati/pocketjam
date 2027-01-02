@@ -104,9 +104,9 @@ for (const [engine, width] of [
     await tap(f.locator(".choice:visible").first());
     // On short screens the bottom of the embedded menu can be below the fold.
     if (width === 320) {
-      await p.locator(".live-screen").evaluate((el) =>
-        el.scrollIntoView({ block: "center" }),
-      );
+      await p
+        .locator(".live-screen")
+        .evaluate((el) => el.scrollIntoView({ block: "center" }));
     }
     await f.getByRole("menuitemradio").last().click();
     await tap(outer.nth(3));
@@ -117,6 +117,16 @@ for (const [engine, width] of [
       /^https:\/\/www.youtube.com\/watch/,
     );
     await shot("backing");
+    await tap(outer.nth(4));
+    await f.locator(".songlist").waitFor();
+    await tap(f.locator(".favorite").first());
+    assert.equal(
+      await p.evaluate(() => localStorage.getItem("pocketjam.songStars")),
+      null,
+    );
+    await tap(f.locator(".songrow button").first());
+    await f.locator(".song-scroll").waitFor();
+    await shot("songbook");
     await tap(inner.nth(1));
     await f.locator(".wheel b", { hasText: "124" }).waitFor();
     await tap(f.getByText("Opções", { exact: true }));

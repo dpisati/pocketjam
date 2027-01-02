@@ -861,7 +861,7 @@ html:has(.promo) {
   height: 8%;
   min-height: 44px;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
 }
 .promo .demo-tabs button {
   border: 0;

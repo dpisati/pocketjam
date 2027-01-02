@@ -14,7 +14,7 @@ export default function Preview() {
       )
         return;
       const { tool, en } = e.data;
-      if (![0, 1, 2, 3].includes(tool) || typeof en !== "boolean") return;
+      if (![0, 1, 2, 3, 4].includes(tool) || typeof en !== "boolean") return;
       setActive(tool);
       setEn(en);
     }

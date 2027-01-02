@@ -5,9 +5,9 @@ import "./landscape.css";
 import "./theme.css";
 export const metadata = {
   metadataBase: new URL("https://music.pisati.dev"),
-  title: "PocketJam | Tuner, metronome and cavaquinho chords",
+  title: "PocketJam | Tuner, cavaquinho chords and songbook",
   description:
-    "Tune your cavaquinho or guitar, use a metronome and look up chords offline. Find samba backing tracks on YouTube.",
+    "Tune your cavaquinho or guitar, practise 92 exercises, and play along with a metronome, samba backing tracks and an auto-scrolling songbook.",
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
@@ -16,21 +16,21 @@ export const metadata = {
     locale: "en_US",
     title: "PocketJam • In tune? Let’s play.",
     description:
-      "Tuner, metronome, chord diagrams and links to samba backing tracks on YouTube.",
+      "Tune up, practise chord changes and play along with a scrolling songbook.",
     images: [
       {
-        url: "/share.png?v=31",
+        url: "/share.png?v=42",
         width: 1200,
         height: 630,
-        alt: "PocketJam • Cavaquinho tuner",
+        alt: "PocketJam • Cavaquinho tuner and scrolling songbook",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
     title: "PocketJam",
-    description: "Four music practice tools for your phone.",
-    images: ["/share.png?v=31"],
+    description: "Five practice tools, including a songbook with adjustable auto-scroll.",
+    images: ["/share.png?v=42"],
   },
   manifest: "/manifest.webmanifest",
   icons: {

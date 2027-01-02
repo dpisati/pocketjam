@@ -489,8 +489,8 @@ export default function Studio({ preview }: { preview?: Preview }) {
         aria-label={t("Ferramentas")}
         style={
           {
-            "--active-offset": tool * (preview ? 25 : 20) + "%",
-            "--tool-width": preview ? "25%" : "20%",
+            "--active-offset": tool * 20 + "%",
+            "--tool-width": "20%",
           } as React.CSSProperties
         }
       >
@@ -528,18 +528,16 @@ export default function Studio({ preview }: { preview?: Preview }) {
           <Drum size={17} />
           {en ? "Backing" : "Bases"}
         </button>
-        {!preview && (
-          <button
-            aria-pressed={tool === 4}
-            onClick={() => {
-              stop();
-              switchTool(4);
-            }}
-          >
-            <FileMusic size={17} />
-            {en ? "Songbook" : "Repertório"}
-          </button>
-        )}
+        <button
+          aria-pressed={tool === 4}
+          onClick={() => {
+            stop();
+            switchTool(4);
+          }}
+        >
+          <FileMusic size={17} />
+          {en ? "Songbook" : "Repertório"}
+        </button>
       </nav>
     </main>
   );
