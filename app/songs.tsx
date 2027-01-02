@@ -202,10 +202,33 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
     [editing, edit] = useState(false),
     [simple, reduce] = useState(false),
     [error, fail] = useState(false);
-  const chart = useMemo(
-    () => parseChart(selected?.chart ?? ""),
-    [selected?.chart],
-  );
+  // Only collapse the printed headers in unedited workbook entries.
+  const { chart, credits, keyName } = useMemo(() => {
+    const lines = (selected?.chart ?? "").split("\n");
+    const header: string[] = [];
+    let keyName = "";
+    if (
+      selected?.id &&
+      selected.book &&
+      !saved.some((c) => c.id === selected.id)
+    ) {
+      const idx = lines.slice(0, 8).findIndex((line) => /^tom:/i.test(line));
+      if (idx >= 0) {
+        header.push(...lines.splice(0, idx));
+        keyName = lines.shift()!.slice(4).trim().replace(/ +/g, " ");
+        if (/^vídeo:/i.test(lines[0])) header.push(lines.shift()!);
+      } else if (/^quadradinho +de +/i.test(lines[0])) {
+        header.push(...lines.splice(0, 2));
+      } else if (normalize(lines[0]) === normalize(selected.title)) {
+        header.push(lines.shift()!);
+      }
+    }
+    return {
+      chart: parseChart(lines.join("\n")),
+      credits: header.join("\n"),
+      keyName,
+    };
+  }, [selected, saved]);
   const reader = useRef<HTMLDivElement>(null);
   const popup = useRef<HTMLDialogElement>(null);
   const [symbol, setSymbol] = useState("");
@@ -240,9 +263,12 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
       </button>
     );
   }
-  const footer = symbols.length > 0 && (
-    <section className="sheet-chords">
-      <h3>{en ? "Chords in this song" : "Acordes da música"}</h3>
+  const chordStrip = symbols.length > 0 && (
+    <section
+      className="sheet-chords"
+      aria-label={en ? "Chords in this song" : "Acordes da música"}
+    >
+      <h3>{en ? "Chords" : "Acordes"}</h3>
       {symbols.map((name) => (
         <span key={name}>{chordButton(name)}</span>
       ))}
@@ -565,6 +591,7 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
                 className="chart sheet-reader"
                 key={"pages" + selected.id}
               >
+                {chordStrip}
                 {selected.pages.map((page) => (
                   <section
                     className="score-page"
@@ -600,7 +627,6 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
                     ))}
                   </section>
                 ))}
-                {footer}
               </div>
             </>
           ) : (
@@ -618,31 +644,17 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
               </div>
               <AutoScroll en={en} reader={reader} key="text" />
               <div ref={reader} className="chart">
-                <small>
-                  {skill === 0
-                    ? en
-                      ? "Change chords above the marked words."
-                      : "Troque de acorde sobre a palavra marcada."
-                    : skill === 1
-                      ? en
-                        ? "Switch views to compare chord shapes."
-                        : "Alterne as versões para comparar as cifras."
-                      : ""}{" "}
-                  {new Set(
-                    chart
-                      .flat()
-                      .filter((c) => c.symbol)
-                      .map((c) => (simple ? simplify(c.symbol) : c.symbol)),
-                  ).size +
-                    (en ? " distinct chords" : " acordes distintos") +
-                    (" · " +
-                      chart
-                        .flat()
-                        .filter(
-                          (c) => c.symbol && simplify(c.symbol) !== c.symbol,
-                        ).length +
-                      (en ? " simplifications" : " simplificações"))}
-                </small>
+                {chordStrip}
+                {credits && (
+                  <details className="sheet-credits">
+                    <summary>
+                      {keyName &&
+                        (en ? "Key" : "Tom") + " · " + keyName + " · "}
+                      {en ? "Credits" : "Créditos"}
+                    </summary>
+                    {credits}
+                  </details>
+                )}
                 {chart.map((row, i) => (
                   <div key={i}>
                     {row.map(({ symbol, text }, j) => (
@@ -653,7 +665,6 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
                     ))}
                   </div>
                 ))}
-                {footer}
               </div>
             </>
           )}

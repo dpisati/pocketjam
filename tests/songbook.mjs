@@ -36,6 +36,7 @@ for (const engine of [chromium, webkit]) {
     assert.equal(await p.locator(".pdf-tag").count(), 83);
     await p.getByText("Faixa Amarela").tap();
     assert.equal(await p.locator(".sheet-reader img").count(), 3);
+    await p.locator(".sheet-reader > .sheet-chords:first-child").waitFor();
     await tap("Ampliar");
     const speed = p.getByRole("slider", { name: "Velocidade da rolagem" });
     const track = await speed.boundingBox();
@@ -71,7 +72,21 @@ for (const engine of [chromium, webkit]) {
     await p.locator(".chart").evaluate((el) => (el.scrollTop = 0));
     await p.locator(".chart b button").first().tap();
     await tap("Fechar");
-    await p.getByText(/acordes distintos/).waitFor();
+    assert.equal(
+      await p.locator(".chart > .sheet-chords:first-child").count(),
+      1,
+    );
+    assert.equal(
+      await p.locator(".sheet-credits").evaluate((el) => el.open),
+      false,
+    );
+    await p.locator(".sheet-credits summary").tap();
+    assert.ok(
+      await p
+        .locator(".sheet-credits")
+        .innerText()
+        .then((text) => text.includes("Pagodinho")),
+    );
     await tap("Voltar");
     await p.getByText("Armadilha").tap();
     await p.locator(".sheet-reader img").evaluate((img) => img.decode());
@@ -127,7 +142,7 @@ for (const engine of [chromium, webkit]) {
     await tap("Filtrar");
     await p.locator('[role="menuitemradio"][data-value="' + "" + '"]').tap();
     await p.getByText("Exercício").tap();
-    await p.getByText(/simplificações/).waitFor();
+    await p.locator(".chart > .sheet-chords:first-child").waitFor();
     await tap("Editar");
     assert.equal(
       await p.getByLabel("Cifra", { exact: true }).inputValue(),
