@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "node --test tests/tracker.mjs tests/calibration.mjs tests/ringing.mjs tests/pitch.mjs tests/chords-test.mjs",
+    "test": "node --test tests/tracker.mjs tests/calibration.mjs tests/ringing.mjs tests/pitch.mjs tests/capture.mjs tests/chords-test.mjs",
     "dev": "NEXT_TELEMETRY_DISABLED=1 next dev",
     "build": "NEXT_TELEMETRY_DISABLED=1 next build",
     "start": "NEXT_TELEMETRY_DISABLED=1 next start",

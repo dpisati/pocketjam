@@ -242,7 +242,12 @@ export function useTuner(enabled: boolean, tolerance: number, sound: boolean) {
         const fresh = changed && clock > lastAudio && audio.state === "running";
         lastAudio = clock;
         const framePitch = fresh
-          ? detect(data, audio.sampleRate, instruments[tuning.current].notes)
+          ? detect(
+              data,
+              audio.sampleRate,
+              instruments[tuning.current].notes,
+              historyBuffer,
+            )
           : null;
         if (
           guarding &&
