@@ -2,6 +2,7 @@ import { Choice } from "./choice";
 import { Diagram } from "./library";
 import { songChord } from "@/lib/song-chord.mjs";
 import positions from "@/lib/positions.json";
+import pageSizes from "@/lib/page-sizes.json";
 import { X } from "lucide-react";
 import { useRef, useState, useEffect, useMemo } from "react";
 import {
@@ -469,7 +470,10 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
                   <section
                     className="score-page"
                     key={page}
-                    style={{ width: zoom * 100 + "%" }}
+                    style={{
+                      width: zoom * 100 + "%",
+                      aspectRatio: pageSizes[page as keyof typeof pageSizes],
+                    }}
                   >
                     <img
                       src={"/cifras/" + page + ".webp"}
