@@ -585,7 +585,6 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
                   +
                 </button>
               </div>
-              <AutoScroll en={en} reader={reader} key="pdf" />
               <div
                 ref={reader}
                 className="chart sheet-reader"
@@ -628,6 +627,7 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
                   </section>
                 ))}
               </div>
+              <AutoScroll en={en} reader={reader} key="pdf" />
             </>
           ) : (
             <>
@@ -642,7 +642,6 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
                   {en ? "Simplified" : "Simplificada"}
                 </button>
               </div>
-              <AutoScroll en={en} reader={reader} key="text" />
               <div ref={reader} className="chart">
                 {chordStrip}
                 {credits && (
@@ -666,6 +665,7 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
                   </div>
                 ))}
               </div>
+              <AutoScroll en={en} reader={reader} key="text" />
             </>
           )}
         </>

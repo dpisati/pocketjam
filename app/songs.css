@@ -321,6 +321,12 @@ main nav.tools button {
   width: 90%;
   margin: 8px auto;
 }
+.songs > .chart {
+  flex: 1;
+}
+.song-scroll {
+  flex: none;
+}
 .song-scroll,
 .song-scroll button {
   display: flex;

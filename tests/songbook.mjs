@@ -37,6 +37,16 @@ for (const engine of [chromium, webkit]) {
     await p.getByText("Faixa Amarela").tap();
     assert.equal(await p.locator(".sheet-reader img").count(), 3);
     await p.locator(".sheet-reader > .sheet-chords:first-child").waitFor();
+    async function checkControls() {
+      const chart = await p.locator(".chart").boundingBox();
+      const controls = await p.locator(".song-scroll").boundingBox();
+      const nav = await p.locator("nav.tools").boundingBox();
+      assert.ok(
+        chart.y + chart.height <= controls.y + 1 &&
+          controls.y + controls.height <= nav.y + 1,
+      );
+    }
+    await checkControls();
     await tap("Ampliar");
     const speed = p.getByRole("slider", { name: "Velocidade da rolagem" });
     const track = await speed.boundingBox();
@@ -58,6 +68,7 @@ for (const engine of [chromium, webkit]) {
     await p.locator(".sheet-chords button").first().tap();
     await tap("Fechar");
     await tap("Texto");
+    await checkControls();
     await p.waitForFunction(
       () => document.querySelector(".song-scroll input").value === "3",
     );
