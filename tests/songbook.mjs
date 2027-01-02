@@ -37,12 +37,38 @@ for (const engine of [chromium, webkit]) {
     await p.getByText("Faixa Amarela").tap();
     assert.equal(await p.locator(".sheet-reader img").count(), 3);
     await tap("Ampliar");
-    await p.locator(".score-page button").first().tap();
+    const speed = p.getByRole("slider", { name: "Velocidade da rolagem" });
+    const track = await speed.boundingBox();
+    await speed.tap({ position: { x: track.width - 3, y: track.height / 2 } });
+    assert.equal(await speed.inputValue(), "3");
+    const scrollTop = () => p.locator(".chart").evaluate((el) => el.scrollTop);
+    await tap("Rolagem automática");
+    await p.waitForFunction(
+      () => document.querySelector(".chart").scrollTop > 10,
+    );
+    await tap("Pausar rolagem");
+    const paused = await scrollTop();
+    await p.waitForTimeout(150);
+    assert.equal(await scrollTop(), paused);
+    await tap("Rolagem automática");
+    await p.locator(".score-page button").first().tap({ force: true });
     await p.locator(".song-chord[open] svg[role=img]").waitFor();
     await tap("Fechar");
     await p.locator(".sheet-chords button").first().tap();
     await tap("Fechar");
     await tap("Texto");
+    await p.waitForFunction(
+      () => document.querySelector(".song-scroll input").value === "3",
+    );
+    await tap("Rolagem automática");
+    await p.waitForFunction(
+      () => document.querySelector(".chart").scrollTop > 5,
+    );
+    await p
+      .locator(".chart")
+      .evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await p.getByRole("button", { name: "Rolagem automática" }).waitFor();
+    await p.locator(".chart").evaluate((el) => (el.scrollTop = 0));
     await p.locator(".chart b button").first().tap();
     await tap("Fechar");
     await p.getByText(/acordes distintos/).waitFor();

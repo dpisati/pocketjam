@@ -3,7 +3,7 @@ import { Diagram } from "./library";
 import { songChord } from "@/lib/song-chord.mjs";
 import positions from "@/lib/positions.json";
 import pageSizes from "@/lib/page-sizes.json";
-import { X } from "lucide-react";
+import { Play, Pause, X } from "lucide-react";
 import { useRef, useState, useEffect, useMemo } from "react";
 import {
   Star,
@@ -60,6 +60,99 @@ const catalog: Entry[] = [
 ];
 const source = (c: Entry, en: boolean) => (c.book ? books[c.book]?.[+en] : "");
 const empty = { artist: "", title: "", id: "", url: "", chart: "" };
+function AutoScroll({
+  en,
+  reader,
+}: {
+  en: boolean;
+  reader: React.RefObject<HTMLDivElement | null>;
+}) {
+  const [running, run] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  useEffect(() => {
+    try {
+      const value = Number(localStorage.getItem("pocketjam.scrollSpeed"));
+      if (value >= 0.25 && value <= 3) setSpeed(value);
+    } catch {}
+  }, []);
+  useEffect(() => {
+    const el = reader.current;
+    if (!running || !el) return;
+    let frame = 0,
+      last = performance.now(),
+      remainder = 0;
+    function stop() {
+      run(false);
+    }
+    function tick(now: number) {
+      if (!el || document.hidden || document.querySelector("dialog[open]"))
+        return stop();
+      // Accumulate fractional pixels even when the browser rounds scrollTop.
+      remainder += Math.min(now - last, 100) * speed * 0.024;
+      last = now;
+      if (remainder >= 1) {
+        const before = el.scrollTop;
+        el.scrollTop += Math.floor(remainder);
+        remainder -= el.scrollTop - before;
+      }
+      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 1) return stop();
+      frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+    el.addEventListener("pointerdown", stop);
+    el.addEventListener("wheel", stop);
+    document.addEventListener("visibilitychange", stop);
+    return () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener("pointerdown", stop);
+      el.removeEventListener("wheel", stop);
+      document.removeEventListener("visibilitychange", stop);
+    };
+  }, [running, speed, reader]);
+  const label = running
+    ? en
+      ? "Pause scrolling"
+      : "Pausar rolagem"
+    : en
+      ? "Auto-scroll"
+      : "Rolagem automática";
+  return (
+    <div className="song-scroll">
+      <button
+        type="button"
+        aria-label={label}
+        onClick={() => {
+          const el = reader.current;
+          if (
+            !running &&
+            el &&
+            el.scrollTop + el.clientHeight >= el.scrollHeight - 1
+          )
+            el.scrollTop = 0;
+          run(!running);
+        }}
+      >
+        {running ? <Pause size={16} /> : <Play size={16} />}
+        {running ? (en ? "Pause" : "Pausar") : en ? "Auto-scroll" : "Rolar"}
+      </button>
+      <input
+        type="range"
+        aria-label={en ? "Scroll speed" : "Velocidade da rolagem"}
+        min="0.25"
+        max="3"
+        step="0.25"
+        value={speed}
+        onChange={(e) => {
+          setSpeed(e.target.valueAsNumber);
+          try {
+            localStorage.setItem("pocketjam.scrollSpeed", e.target.value);
+          } catch {}
+        }}
+      />
+      <output>{String(speed).replace(".", en ? "." : ",")}×</output>
+    </div>
+  );
+}
 export default function Songs({ en, skill }: { en: boolean; skill: number }) {
   const [stars, setStars] = useState<string[]>([]);
   const [draft, resume] = useState<Entry | null>(null);
@@ -113,6 +206,7 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
     () => parseChart(selected?.chart ?? ""),
     [selected?.chart],
   );
+  const reader = useRef<HTMLDivElement>(null);
   const popup = useRef<HTMLDialogElement>(null);
   const [symbol, setSymbol] = useState("");
   const shape = songChord(symbol);
@@ -465,7 +559,12 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
                   +
                 </button>
               </div>
-              <div className="chart sheet-reader" key={"pages" + selected.id}>
+              <AutoScroll en={en} reader={reader} key="pdf" />
+              <div
+                ref={reader}
+                className="chart sheet-reader"
+                key={"pages" + selected.id}
+              >
                 {selected.pages.map((page) => (
                   <section
                     className="score-page"
@@ -517,7 +616,8 @@ export default function Songs({ en, skill }: { en: boolean; skill: number }) {
                   {en ? "Simplified" : "Simplificada"}
                 </button>
               </div>
-              <div className="chart">
+              <AutoScroll en={en} reader={reader} key="text" />
+              <div ref={reader} className="chart">
                 <small>
                   {skill === 0
                     ? en

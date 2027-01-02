@@ -1,4 +1,4 @@
-const version = "pocketjam-v37";
+const version = "pocketjam-v38";
 self.addEventListener("install", (event) =>
   event.waitUntil(
     (async () => {

@@ -303,3 +303,48 @@ main nav.tools button {
   width: 90%;
   margin: 8px auto;
 }
+.song-scroll,
+.song-scroll button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 750;
+}
+.song-scroll button {
+  background: var(--mint);
+  color: #0e2b23;
+  border-radius: 12px;
+  padding: 0 12px;
+  height: 38px;
+}
+.song-scroll input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  accent-color: var(--mint);
+}
+.song-scroll output {
+  min-width: 4em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (orientation: landscape) and (min-width: 500px) and (max-height: 640px) {
+  main .songs:has(.song-scroll) {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  main .songs:has(.song-scroll) .chart {
+    grid-row: 1/4;
+  }
+  .songs .song-scroll {
+    grid-area: 3/1;
+    flex-wrap: wrap;
+  }
+  .songs .song-scroll input {
+    min-width: 56px;
+  }
+  .songs:has(.song-scroll) > .picker {
+    max-height: 100%;
+    overflow: auto;
+  }
+}

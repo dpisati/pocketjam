@@ -162,3 +162,13 @@ test("Todos os acordes impressos abrem diagramas válidos", () => {
     }
   }
 });
+
+test("Variações da mesma cifra e quebras de linha da apostila", () => {
+  const positions = (i) => course[i].items.map((c) => c.frets.join(""));
+  assert.deepEqual(positions(14), ["2012", "2022", "3233", "3435"]);
+  assert.deepEqual(positions(22), ["3233", "4214", "5335", "5355"]);
+  assert.deepEqual(positions(32), ["3113", "1213", "3323", "5325"]);
+  assert.deepEqual(positions(41), ["2122", "2324", "4434", "2132"]);
+  assert.deepEqual(positions(49), ["5559", "2022", "3210", "3435"]);
+  assert.deepEqual(positions(66), ["3213", "3333", "2335", "5657"]);
+});

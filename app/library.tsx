@@ -56,11 +56,14 @@ function fingering(c: Chord) {
   return { fingers, bars };
 }
 export function Diagram({ c, en }: { c: Chord; en: boolean }) {
-  const base = Math.max(1, Math.max(...c.frets) - 3);
+  const high = Math.max(...c.frets);
+  const rows = Math.max(4, high - Math.min(...c.frets.filter(Boolean)) + 1);
+  const base = Math.max(1, high - rows + 1);
+  const lines = Array.from({ length: rows + 1 }, (_, i) => i);
   const { fingers, bars } = fingering(c);
   return (
     <svg
-      viewBox="0 0 136 144"
+      viewBox={`0 0 136 ${52 + rows * 23}`}
       role="img"
       aria-label={
         (en ? "Frets, low to high: " : "Casas da quarta à primeira: ") +
@@ -69,7 +72,7 @@ export function Diagram({ c, en }: { c: Chord; en: boolean }) {
         fingers.join(", ")
       }
     >
-      {[0, 1, 2, 3, 4].map((i) => (
+      {lines.map((i) => (
         <path
           key={i}
           stroke={i === 0 && base === 1 ? "#e7e4dc" : "#697984"}
@@ -77,7 +80,7 @@ export function Diagram({ c, en }: { c: Chord; en: boolean }) {
           d={`M31 ${25 + i * 23}h78`}
         />
       ))}
-      {[0, 1, 2, 3].map((i) => (
+      {lines.slice(0, -1).map((i) => (
         <text
           key={i}
           x="14"
@@ -94,7 +97,7 @@ export function Diagram({ c, en }: { c: Chord; en: boolean }) {
         return (
           <g key={i}>
             <path
-              d={`M${x} 25v92`}
+              d={`M${x} 25v${rows * 23}`}
               stroke="#a1acb5"
               strokeWidth={1.9 - i * 0.3}
             />
@@ -125,7 +128,7 @@ export function Diagram({ c, en }: { c: Chord; en: boolean }) {
             )}
             <text
               x={x}
-              y="136"
+              y={44 + rows * 23}
               fontSize="13"
               fill="#c6d0d7"
               textAnchor="middle"
@@ -638,13 +641,14 @@ export default function Library({ en }: { en: boolean }) {
                 : "Esta posição omite a quinta."}
           </small>
         ) : null}
-        {["9", "m9", "maj9", "7b9", "6/9", "13"].includes(selected.suffix) && (
-          <small>
-            {en
-              ? "The fifth is omitted for four strings."
-              : "A quinta foi omitida para caber nas quatro cordas."}
-          </small>
-        )}
+        {!selected.missing?.length &&
+          ["9", "m9", "maj9", "7b9", "6/9", "13"].includes(selected.suffix) && (
+            <small>
+              {en
+                ? "The fifth is omitted for four strings."
+                : "A quinta foi omitida para caber nas quatro cordas."}
+            </small>
+          )}
       </dialog>
     </section>
   );
